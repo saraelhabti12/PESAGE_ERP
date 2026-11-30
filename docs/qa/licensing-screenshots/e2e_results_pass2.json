@@ -1,0 +1,14 @@
+{
+ "status_after_backend_restart": "FULL",
+ "sidebar_licence_entry_visible_on_licence_page": true,
+ "non_admin_licence_page_denied": true,
+ "non_admin_details_api": 403,
+ "non_admin_activate_api": 403,
+ "admin_validate_after_revoke": "STATUS_CHANGE_APPLIED",
+ "non_admin_readonly_banner": "Mode lecture seule.\nLa licence a été révoquée par l'éditeur. Les données restent consultables ; les créations et modifications sont désactivées.\nContactez votre administrateur.",
+ "revoked_write_message": "ERP en lecture seule : La licence a été révoquée par l'éditeur. Les créations et modifications sont désactivées.",
+ "non_admin_unlicensed_url": "/activation",
+ "non_admin_unlicensed_text": "e.\n\nSeul un administrateur peut activer la licence. Contactez votre administrateur ERP.\n\nAssistance : support@pesage2000.ma — 05 22 00 00 00",
+ "non_admin_has_key_input": 0,
+ "tablet_overflow": false
+}

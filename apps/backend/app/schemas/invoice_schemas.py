@@ -140,6 +140,16 @@ class InvoiceFromPurchaseCreate(BaseModel):
     notes: Optional[str] = None
 
 
+class InvoiceFromInterventionCreate(BaseModel):
+    intervention_id: int
+    invoice_date: Optional[datetime] = None
+    due_date: Optional[datetime] = None
+    payment_terms: Optional[str] = Field(None, max_length=255)
+    payment_method: Optional[str] = Field(None, max_length=100)
+    notes: Optional[str] = None
+
+
+
 class InvoiceUpdate(BaseModel):
     due_date: Optional[datetime] = None
     payment_terms: Optional[str] = Field(None, max_length=255)

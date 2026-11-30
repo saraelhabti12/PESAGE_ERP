@@ -16,6 +16,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 
+class CreditNoteType(str, PyEnum):
+    CUSTOMER = "CUSTOMER"  # Avoir Client
+    SUPPLIER = "SUPPLIER"  # Avoir Fournisseur
+
+
 class CreditNoteReason(str, PyEnum):
     RETURN = "RETURN"  # Retour marchandise
     BILLING_ERROR = "BILLING_ERROR"  # Erreur de facturation
@@ -44,8 +49,15 @@ class CreditNote(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     reference: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
+    credit_note_type: Mapped[CreditNoteType] = mapped_column(
+        Enum(CreditNoteType, name="credit_note_type_enum", native_enum=False),
+        default=CreditNoteType.CUSTOMER,
+        nullable=False,
+        index=True,
+    )
     invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id"), nullable=False, index=True)
-    customer_id: Mapped[int] = mapped_column(ForeignKey("business_partners.id"), nullable=False, index=True)
+    customer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("business_partners.id"), nullable=True, index=True)
+    supplier_id: Mapped[Optional[int]] = mapped_column(ForeignKey("business_partners.id"), nullable=True, index=True)
 
     credit_note_date: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -89,7 +101,8 @@ class CreditNote(Base):
 
     # Relationships
     invoice = relationship("Invoice", back_populates="credit_notes", lazy="joined")
-    customer = relationship("BusinessPartner", lazy="joined")
+    customer = relationship("BusinessPartner", foreign_keys=[customer_id], lazy="joined")
+    supplier = relationship("BusinessPartner", foreign_keys=[supplier_id], lazy="joined")
     creator = relationship("User", lazy="joined")
     items: Mapped[List["CreditNoteItem"]] = relationship(
         "CreditNoteItem",

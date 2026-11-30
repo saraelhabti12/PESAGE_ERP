@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -10,6 +11,9 @@ from app.api.v1.router import api_router
 from app.core.bootstrap import bootstrap_system
 from app.core.config import settings
 from app.core.logging import logger, setup_logging
+from app.licensing.licensing_service import runtime as licensing_runtime
+from app.licensing.middleware import ErpLicensingMiddleware
+from app.licensing.route_policy import build_route_policy
 
 
 @asynccontextmanager
@@ -28,7 +32,18 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"Failed system bootstrap on startup: {str(e)}")
 
+    # PESAGE Licensing R2: identity, trusted keys, state; periodic validation + cross-worker invalidation
+    licensing_runtime.ensure_initialized()
+    licensing_task = None
+    if licensing_runtime.enabled:
+        licensing_runtime.start_listener()
+        licensing_task = asyncio.create_task(licensing_runtime.background_loop())
+
     yield
+    if licensing_task is not None:
+        licensing_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await licensing_task
     logger.info(f"Shutting down {settings.APP_NAME}")
 
 
@@ -39,15 +54,41 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# License enforcement (PESAGE Licensing R2). Registered BEFORE CORSMiddleware so that CORS wraps it
+# and licensing refusals (402/403) still carry CORS headers. Decisions come from the SDK policy.
+app.add_middleware(
+    ErpLicensingMiddleware,
+    policy=build_route_policy(),
+    state_provider=licensing_runtime.current_state,
+)
+
 # CORS Configuration
-origins = settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else [settings.CORS_ORIGINS]
+raw_origins = settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else [settings.CORS_ORIGINS]
+
+# Development frontend origins to guarantee when not in production
+dev_origins = [
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+]
+
+origins = [o.rstrip("/") for o in raw_origins if o != "*"]
+if settings.ENVIRONMENT != "production":
+    for d_origin in dev_origins:
+        if d_origin not in origins:
+            origins.append(d_origin)
+
+dev_origin_regex = r"^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$" if settings.ENVIRONMENT != "production" else None
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=dev_origin_regex,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 

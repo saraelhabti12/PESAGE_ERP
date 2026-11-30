@@ -25,6 +25,8 @@ import { CustomerInvoicesPage } from '@/pages/CustomerInvoicesPage';
 import { SupplierInvoicesPage } from '@/pages/SupplierInvoicesPage';
 import { InvoiceDetailPage } from '@/pages/InvoiceDetailPage';
 import { CreditNotesPage } from '@/pages/CreditNotesPage';
+import { SupplierCreditNotesPage } from '@/pages/SupplierCreditNotesPage';
+import { SupplierReceiptsPage } from '@/pages/SupplierReceiptsPage';
 import { ExpensesPage } from '@/pages/ExpensesPage';
 import { PersonnelPage } from '@/pages/PersonnelPage';
 import { VehiclesPage } from '@/pages/VehiclesPage';
@@ -38,8 +40,12 @@ import { InventoryPage } from '@/pages/InventoryPage';
 import { InventoryDetailPage } from '@/pages/InventoryDetailPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { PlanningPage } from '@/pages/PlanningPage';
+import { LicenseActivationPage } from '@/pages/LicenseActivationPage';
+import { LicensePage } from '@/pages/LicensePage';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ProtectedRoute } from './ProtectedRoute';
+import { PermissionRoute } from './PermissionRoute';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -48,7 +54,10 @@ export const AppRoutes: React.FC = () => {
 
       {/* Protected ERP Application Routes */}
       <Route element={<ProtectedRoute />}>
+        {/* Licensing R2: standalone activation page, reachable even when the ERP is not licensed */}
+        <Route path="/activation" element={<LicenseActivationPage />} />
         <Route element={<AppLayout />}>
+          <Route element={<PermissionRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
@@ -88,9 +97,17 @@ export const AppRoutes: React.FC = () => {
           <Route path="/factures-vente/:id" element={<InvoiceDetailPage />} />
           <Route path="/factures-achat/:id" element={<InvoiceDetailPage />} />
 
-          {/* Credit Notes (Avoirs) */}
+          {/* Credit Notes (Avoirs Clients & Avoirs Fournisseurs) */}
           <Route path="/avoirs" element={<CreditNotesPage />} />
+          <Route path="/avoirs-clients" element={<CreditNotesPage />} />
           <Route path="/credit-notes" element={<Navigate to="/avoirs" replace />} />
+          <Route path="/avoirs-fournisseurs" element={<SupplierCreditNotesPage />} />
+          <Route path="/supplier-credit-notes" element={<Navigate to="/avoirs-fournisseurs" replace />} />
+
+          {/* Supplier Receipts (Bons de Réception / BL Fournisseurs) */}
+          <Route path="/receptions-fournisseurs" element={<SupplierReceiptsPage />} />
+          <Route path="/receptions" element={<Navigate to="/receptions-fournisseurs" replace />} />
+          <Route path="/supplier-receipts" element={<Navigate to="/receptions-fournisseurs" replace />} />
 
           {/* Maintenance & Interventions */}
           <Route path="/maintenance" element={<MaintenancePage />} />
@@ -126,6 +143,11 @@ export const AppRoutes: React.FC = () => {
           <Route path="/stock/inventaires/:id" element={<InventoryDetailPage />} />
           <Route path="/inventory/:id" element={<InventoryDetailPage />} />
 
+          {/* Admin Planning & Schedule */}
+          <Route path="/planning" element={<PlanningPage />} />
+          <Route path="/agenda" element={<Navigate to="/planning" replace />} />
+          <Route path="/calendrier" element={<Navigate to="/planning" replace />} />
+
           {/* Admin, Profile & Partners */}
           <Route path="/profil" element={<ProfilePage />} />
           <Route path="/profile" element={<Navigate to="/profil" replace />} />
@@ -135,6 +157,8 @@ export const AppRoutes: React.FC = () => {
           <Route path="/users" element={<UsersPage />} />
           <Route path="/roles" element={<RolesPage />} />
           <Route path="/permissions" element={<PermissionsPage />} />
+          <Route path="/licence" element={<LicensePage />} />
+          </Route>
         </Route>
       </Route>
 

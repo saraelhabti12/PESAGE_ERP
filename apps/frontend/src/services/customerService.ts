@@ -28,10 +28,10 @@ export const customerService = {
    * Ensures all modules share the exact same canonical customer list.
    */
   async getCustomers(options: CustomerLookupOptions = {}): Promise<BusinessPartner[]> {
-    const { search, isActive = true, size = 500 } = options;
+    const { search, isActive, size = 500 } = options;
     const params = new URLSearchParams();
     params.append('size', String(size));
-    if (isActive !== undefined) {
+    if (isActive !== undefined && isActive !== null) {
       params.append('is_active', String(isActive));
     }
     if (search && search.trim()) {
@@ -52,14 +52,14 @@ export const customerService = {
   },
 
   /**
-   * Fetches active suppliers (partner_type is SUPPLIER or CUSTOMER_SUPPLIER).
+   * Fetches suppliers (partner_type is SUPPLIER or CUSTOMER_SUPPLIER).
    * Ensures all purchasing and expense modules share the exact same supplier list.
    */
   async getSuppliers(options: CustomerLookupOptions = {}): Promise<BusinessPartner[]> {
-    const { search, isActive = true, size = 500 } = options;
+    const { search, isActive, size = 500 } = options;
     const params = new URLSearchParams();
     params.append('size', String(size));
-    if (isActive !== undefined) {
+    if (isActive !== undefined && isActive !== null) {
       params.append('is_active', String(isActive));
     }
     if (search && search.trim()) {

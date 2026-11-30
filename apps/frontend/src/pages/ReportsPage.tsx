@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { api, getApiErrorMessage } from '@/lib/api';
+import { api, API_BASE_URL, getApiErrorMessage } from '@/lib/api';
 import { CommercialReportResponse } from '@/types/reports';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DatePeriodFilter, DatePeriodValue } from '@/components/ui/DatePeriodFilter';
@@ -59,7 +59,7 @@ export const ReportsPage: React.FC = () => {
 
   const handleExportExcel = () => {
     const token = localStorage.getItem('access_token');
-    const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/v1/exports/invoices`;
+    const url = `${API_BASE_URL}/api/v1/exports/invoices`;
     fetch(url, { headers: { Authorization: `Bearer ${token}` } })
       .then((res) => res.blob())
       .then((blob) => {

@@ -113,27 +113,27 @@ export const UnitsPage: React.FC = () => {
   const columns: Column<Unit>[] = [
     {
       header: 'Nom de l\'unité',
-      accessor: (u) => <span className="font-semibold text-slate-100">{u.name}</span>,
+      accessor: (u) => <span className="font-semibold text-slate-900 dark:text-slate-100">{u.name}</span>,
     },
     {
       header: 'Abréviation',
-      accessor: (u) => <span className="font-mono text-cyan-400 font-bold">{u.abbreviation}</span>,
+      accessor: (u) => <span className="font-mono text-cyan-700 dark:text-cyan-400 font-bold">{u.abbreviation}</span>,
       width: '140px',
     },
     {
       header: 'Description',
-      accessor: (u) => <span className="text-slate-400">{u.description || '-'}</span>,
+      accessor: (u) => <span className="text-slate-600 dark:text-slate-400">{u.description || '-'}</span>,
     },
     {
       header: 'Statut',
       accessor: (u) =>
         u.is_active ? (
-          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20">
             <CheckCircle2 className="w-3 h-3" />
             <span>Actif</span>
           </span>
         ) : (
-          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20">
             <Ban className="w-3 h-3" />
             <span>Inactif</span>
           </span>
@@ -187,7 +187,7 @@ export const UnitsPage: React.FC = () => {
                   setEditingUnit(u);
                   setModalError(null);
                 }}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
                 title="Modifier"
               >
                 <Edit2 className="w-3.5 h-3.5" />
@@ -196,7 +196,7 @@ export const UnitsPage: React.FC = () => {
             {canDelete && u.is_active && (
               <button
                 onClick={() => setDeactivatingUnit(u)}
-                className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-colors border border-rose-500/20"
+                className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-colors border border-rose-200 dark:border-rose-500/20"
                 title="Désactiver"
               >
                 <Ban className="w-3.5 h-3.5" />
@@ -234,7 +234,7 @@ export const UnitsPage: React.FC = () => {
         }
       >
         {modalError && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
             {modalError}
           </div>
         )}
@@ -303,7 +303,7 @@ export const UnitsPage: React.FC = () => {
           }
         >
           {modalError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
               {modalError}
             </div>
           )}

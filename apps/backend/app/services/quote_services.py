@@ -273,6 +273,15 @@ class QuoteService:
             )
         quote.status = QuoteStatus.ACCEPTED
         quote.updated_at = datetime.now(timezone.utc)
+
+        # Synchronize linked service requests authorization
+        from app.models.maintenance_model import InterventionRequest, RequestStatus
+        linked_requests = db.query(InterventionRequest).filter(InterventionRequest.quote_id == quote.id).all()
+        for lr in linked_requests:
+            lr.is_authorized = True
+            if lr.status == RequestStatus.RECEIVED:
+                lr.status = RequestStatus.QUALIFIED
+
         db.commit()
         db.refresh(quote)
         return quote
@@ -289,6 +298,13 @@ class QuoteService:
             )
         quote.status = QuoteStatus.REJECTED
         quote.updated_at = datetime.now(timezone.utc)
+
+        # Invalidate authorization on linked requests
+        from app.models.maintenance_model import InterventionRequest
+        linked_requests = db.query(InterventionRequest).filter(InterventionRequest.quote_id == quote.id).all()
+        for lr in linked_requests:
+            lr.is_authorized = False
+
         db.commit()
         db.refresh(quote)
         return quote

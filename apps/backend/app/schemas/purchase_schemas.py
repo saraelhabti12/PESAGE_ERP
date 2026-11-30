@@ -196,6 +196,7 @@ class PurchaseReceiptRead(BaseModel):
     updated_at: datetime
     receiver: Optional[UserSummary] = None
     warehouse: Optional[WarehouseSummary] = None
+    purchase_order: Optional[PurchaseOrderRead] = None
     items: List[PurchaseReceiptItemRead] = []
 
     model_config = ConfigDict(from_attributes=True)

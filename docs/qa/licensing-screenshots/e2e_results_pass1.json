@@ -1,0 +1,30 @@
+{
+ "after_login_url": "/activation",
+ "installation_status_text": "État de l’installation\n\nCette installation n'est pas encore activée.",
+ "direct_url_ventes_redirects_to": "/activation",
+ "backend_write_while_unlicensed": [
+  403,
+  "LICENSE_REQUIRED"
+ ],
+ "invalid_key_error": "Format de clé de licence invalide ou somme de contrôle incorrecte.\n\nCode : INVALID_KEY_FORMAT",
+ "other_company_key_error": "Le jeton a été émis pour une autre société que celle configurée dans l'ERP.\n\nCode : COMPANY_IDENTITY_MISMATCH",
+ "success_card": "Licence activée avec succès\n\nLa licence a été vérifiée localement grâce à la signature de l’autorité PESAGE.\n\nClient\nPesage Agadir Distribution SARL\nType de licence\nCommerciale\nStatut\nActive\nExpiration du contrat\n27/11/2027 19:12\nInstallations autorisées\n1\nValidité hors ligne jusqu’au\n04/12/2026 19:12\nAccéder au tableau de bord",
+ "after_success_url": "/dashboard",
+ "sidebar_has_licence": false,
+ "write_when_full": 201,
+ "license_page_text_has_token": false,
+ "license_page_mode": "État\n\nOpérationnel\n\nLicence valide.",
+ "readonly_banner": "Mode lecture seule.\nLa licence est suspendue par l'éditeur. Les données restent consultables ; les créations et modifications sont désactivées.\nGérer la licence",
+ "write_when_suspended": [
+  402,
+  "Licence expirée ou non valide : l'ERP est en lecture seule. Les créations et modifications sont désactivées."
+ ],
+ "read_only_crawl_non2xx": {},
+ "read_only_crawl_pages": 17,
+ "revalidate_after_reactivation": "LEASE_EXTENDED",
+ "banner_after_reactivation": 0,
+ "validate_during_outage": "KEPT_EXISTING_LEASE",
+ "offline_banner": "Le serveur ERP fonctionne hors ligne. Rétablissez la connexion Internet d'ici 7 jours (04/12/2026 19:13) pour renouveler la licence.\nGérer la licence",
+ "write_during_outage": 201,
+ "console_errors": []
+}

@@ -47,7 +47,10 @@ import {
   Warehouse as WarehouseIcon,
   RotateCcw,
   X,
+  Printer,
 } from 'lucide-react';
+import { DocumentPreviewModal } from '@/components/common/DocumentPreviewModal';
+import { PurchaseOrderDocument } from '@/components/print/AdditionalPrintDocuments';
 
 export const PurchasesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -75,6 +78,7 @@ export const PurchasesPage: React.FC = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<PurchaseOrder | null>(null);
   const [viewingOrder, setViewingOrder] = useState<PurchaseOrder | null>(null);
+  const [printingOrder, setPrintingOrder] = useState<PurchaseOrder | null>(null);
   const [receiptingOrder, setReceiptingOrder] = useState<PurchaseOrder | null>(null);
   const [cancellingOrder, setCancellingOrder] = useState<PurchaseOrder | null>(null);
   const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(null);
@@ -126,20 +130,16 @@ export const PurchasesPage: React.FC = () => {
     setIsLoadingPrereqs(true);
     try {
       const [rawSupps, prodRes, whRes] = await Promise.all([
-        customerService.getSuppliers({ isActive: true }),
-        api.get<Product[]>('/api/v1/products?size=100'),
-        api.get<Warehouse[]>('/api/v1/warehouses?is_active=true'),
+        customerService.getSuppliers({ size: 500 }).catch(() => []),
+        api.get<Product[]>('/api/v1/products?size=500').catch(() => ({ data: [] as Product[] })),
+        api.get<Warehouse[]>('/api/v1/warehouses?is_active=true').catch(() => ({ data: [] as Warehouse[] })),
       ]);
       const rawProds = Array.isArray(prodRes.data) ? prodRes.data : (prodRes.data as any)?.items || [];
       const rawWhs = Array.isArray(whRes.data) ? whRes.data : (whRes.data as any)?.items || [];
 
-      const activeSupps = rawSupps.filter((s: BusinessPartner) => s.is_active !== false);
-      const activeProds = rawProds.filter((p: Product) => p.is_active !== false);
-      const activeWhs = rawWhs.filter((w: Warehouse) => w.is_active !== false);
-
-      setSuppliers(activeSupps);
-      setProducts(activeProds);
-      setWarehouses(activeWhs);
+      setSuppliers(rawSupps || []);
+      setProducts(rawProds);
+      setWarehouses(rawWhs);
     } catch (err) {
       console.error('Failed loading suppliers, products or warehouses', err);
       showError('Impossible de charger la liste des fournisseurs, produits et dépôts.');
@@ -429,6 +429,14 @@ export const PurchasesPage: React.FC = () => {
     const detail = await fetchOrderDetail(order.id);
     if (detail) {
       setViewingOrder(detail);
+    }
+  };
+
+  // Impression du bon de commande fournisseur (lecture seule)
+  const handleOpenPrint = async (order: PurchaseOrder) => {
+    const detail = order.items && order.items.length > 0 ? order : await fetchOrderDetail(order.id);
+    if (detail) {
+      setPrintingOrder(detail);
     }
   };
 
@@ -754,6 +762,15 @@ export const PurchasesPage: React.FC = () => {
             title="Consulter les détails"
           >
             <Eye className="w-4 h-4" />
+          </button>
+
+          {/* Imprimer le bon de commande fournisseur */}
+          <button
+            onClick={() => handleOpenPrint(p)}
+            className="p-1.5 text-app-text-secondary hover:text-pesage-blue hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg transition"
+            title="Imprimer le bon de commande fournisseur"
+          >
+            <Printer className="w-4 h-4" />
           </button>
 
           {/* Modifier (si DRAFT ou PENDING) */}
@@ -1563,16 +1580,42 @@ export const PurchasesPage: React.FC = () => {
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setViewingOrder(null)}
-                className="btn-secondary text-xs px-4 py-2"
-              >
-                Fermer
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Ferme la fenêtre de détail pour qu'elle n'apparaisse pas à l'impression
+                    setPrintingOrder(viewingOrder);
+                    setViewingOrder(null);
+                  }}
+                  className="btn-secondary text-xs px-4 py-2 inline-flex items-center gap-1.5"
+                >
+                  <Printer className="w-4 h-4" />
+                  Imprimer le bon de commande
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewingOrder(null)}
+                  className="btn-secondary text-xs px-4 py-2"
+                >
+                  Fermer
+                </button>
+              </div>
             </div>
           </div>
         </Modal>
+      )}
+
+      {/* Aperçu A4 & impression : Bon de commande fournisseur */}
+      {printingOrder && (
+        <DocumentPreviewModal
+          isOpen={true}
+          onClose={() => setPrintingOrder(null)}
+          title="Aperçu Bon de Commande Fournisseur"
+          documentRef={printingOrder.reference}
+        >
+          <PurchaseOrderDocument order={printingOrder} />
+        </DocumentPreviewModal>
       )}
 
       {/* ========================================================================= */}

@@ -144,9 +144,9 @@ export const SalesPage: React.FC = () => {
   const loadPrerequisites = useCallback(async () => {
     try {
       const [rawCusts, prodRes, whRes] = await Promise.all([
-        customerService.getCustomers({ isActive: true }),
-        api.get<Product[]>('/api/v1/products?size=200'),
-        api.get<Warehouse[]>('/api/v1/warehouses?is_active=true'),
+        customerService.getCustomers({ size: 500 }).catch(() => []),
+        api.get<Product[]>('/api/v1/products?size=500').catch(() => ({ data: [] as Product[] })),
+        api.get<Warehouse[]>('/api/v1/warehouses?is_active=true').catch(() => ({ data: [] as Warehouse[] })),
       ]);
 
       const rawProds = Array.isArray(prodRes.data)
@@ -156,13 +156,9 @@ export const SalesPage: React.FC = () => {
         ? whRes.data
         : (whRes.data as any)?.items || [];
 
-      const activeCusts = rawCusts.filter((c: BusinessPartner) => c.is_active !== false);
-      const activeProds = rawProds.filter((p: Product) => p.is_active !== false);
-      const activeWhs = rawWhs.filter((w: Warehouse) => w.is_active !== false);
-
-      setCustomers(activeCusts);
-      setProducts(activeProds);
-      setWarehouses(activeWhs);
+      setCustomers(rawCusts || []);
+      setProducts(rawProds);
+      setWarehouses(rawWhs);
     } catch (err) {
       console.error('Failed loading prerequisites for sales', err);
       showError('Impossible de charger les clients, produits ou dépôts.');

@@ -1,11 +1,23 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { api } from '@/lib/api';
 import { User, TokenResponse, AuthState } from '@/types/auth';
+import {
+  PermissionSnapshot,
+  canAccessPath,
+  getPermissionSnapshot,
+  hasAnyPermission,
+} from '@/lib/permissions';
 
 interface AuthContextType extends AuthState {
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  /** Effective permissions of the authenticated user (derived from /auth/me roles). */
+  permissions: PermissionSnapshot;
+  /** True if the user is ADMIN or holds at least one of the given permission codes. */
+  can: (anyOf: readonly string[]) => boolean;
+  /** True if the user may open the given application path. */
+  canAccess: (pathname: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -24,18 +36,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const fetchCurrentUser = useCallback(async () => {
     const token = localStorage.getItem('access_token');
-    if (!token) {
+    const refreshToken = localStorage.getItem('refresh_token');
+    if (!token && !refreshToken) {
       clearAuth();
       setIsLoading(false);
       return;
     }
 
     try {
-      const response = await api.get<User>('/api/v1/auth/me', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await api.get<User>('/api/v1/auth/me');
       setUser(response.data);
       setIsAuthenticated(true);
     } catch {
@@ -101,6 +110,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const permissions = useMemo(() => getPermissionSnapshot(user), [user]);
+  const can = useCallback((anyOf: readonly string[]) => hasAnyPermission(permissions, anyOf), [permissions]);
+  const canAccess = useCallback((pathname: string) => canAccessPath(permissions, pathname), [permissions]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -110,6 +123,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         logout,
         refreshUser: fetchCurrentUser,
+        permissions,
+        can,
+        canAccess,
       }}
     >
       {children}

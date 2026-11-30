@@ -1,6 +1,7 @@
 import React, { useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X, Download, FileText } from 'lucide-react';
+import { documentTitlePrefix } from '@/config/companyProfile';
 
 interface DocumentPreviewModalProps {
   isOpen: boolean;
@@ -41,16 +42,25 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
     if (isOpen) {
       document.body.classList.add('has-print-modal');
       const prevOverflow = document.body.style.overflow;
+      const prevTitle = document.title;
       document.body.style.overflow = 'hidden';
+
+      if (documentRef) {
+        document.title = `${documentTitlePrefix()} — ${documentRef}`;
+      } else if (title) {
+        document.title = `${documentTitlePrefix()} — ${title}`;
+      }
+
       window.addEventListener('keydown', handleKeyDown);
 
       return () => {
         document.body.classList.remove('has-print-modal');
         document.body.style.overflow = prevOverflow;
+        document.title = prevTitle;
         window.removeEventListener('keydown', handleKeyDown);
       };
     }
-  }, [isOpen, handleKeyDown]);
+  }, [isOpen, handleKeyDown, documentRef, title]);
 
   if (!isOpen) return null;
 

@@ -13,11 +13,13 @@ export const FormField: React.FC<FormFieldProps> = ({
   required,
   children,
 }) => {
+  const cleanLabel = label.replace(/\s*\*+\s*$/, '');
+  const isRequired = required || /\*\s*$/.test(label);
   return (
     <div className="space-y-1.5">
       <label className="block text-xs font-bold text-app-text">
-        {label}
-        {required && <span className="text-rose-500 ml-1">*</span>}
+        {cleanLabel}
+        {isRequired && <span className="text-rose-500 ml-1">*</span>}
       </label>
       {children}
       {error && <p className="text-[11px] font-medium text-rose-500">{error}</p>}

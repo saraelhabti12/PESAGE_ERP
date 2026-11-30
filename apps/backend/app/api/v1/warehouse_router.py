@@ -11,7 +11,7 @@ from app.schemas.stock_schemas import (
     WarehouseResponse,
 )
 from app.services.stock_services import WarehouseService
-from app.security.deps import require_permission
+from app.security.deps import get_current_user, require_permission
 
 router = APIRouter(prefix="/warehouses", tags=["Warehouses"])
 
@@ -20,13 +20,14 @@ router = APIRouter(prefix="/warehouses", tags=["Warehouses"])
     "",
     response_model=List[WarehouseResponse],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permission("warehouses.view"))],
+    dependencies=[Depends(get_current_user)],
 )
 def list_warehouses(
     search: Optional[str] = Query(None),
     type: Optional[WarehouseType] = Query(None),
     is_active: Optional[bool] = Query(None),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Lists all warehouses with optional search and type/status filters."""
     return WarehouseService.list_warehouses(
@@ -38,11 +39,12 @@ def list_warehouses(
     "/{warehouse_id}",
     response_model=WarehouseResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permission("warehouses.view"))],
+    dependencies=[Depends(get_current_user)],
 )
 def get_warehouse(
     warehouse_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Retrieves a single warehouse by ID."""
     return WarehouseService.get_warehouse(db, warehouse_id)

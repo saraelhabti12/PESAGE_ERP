@@ -55,6 +55,8 @@ export default {
         // Application Semantic Tokens
         app: {
           bg: 'var(--app-bg)',
+          card: 'var(--app-card, var(--app-surface))',
+          'card-hover': 'var(--app-card-hover, var(--app-surface-hover))',
           sidebar: 'var(--app-sidebar-bg)',
           topbar: 'var(--app-topbar-bg)',
           surface: 'var(--app-surface)',
@@ -63,6 +65,7 @@ export default {
           border: 'var(--app-border)',
           'border-strong': 'var(--app-border-strong)',
           text: 'var(--app-text)',
+          'text-primary': 'var(--app-text-primary, var(--app-text))',
           'text-secondary': 'var(--app-text-secondary)',
           'text-muted': 'var(--app-text-muted)',
           primary: 'var(--app-primary)',

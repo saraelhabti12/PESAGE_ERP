@@ -122,16 +122,16 @@ export const CustomerInvoicesPage: React.FC = () => {
       if (periodFilter.dateTo) params.append('date_to', periodFilter.dateTo);
 
       const [invRes, salesRes, candidatesRes, customersList] = await Promise.all([
-        api.get<Invoice[]>(`/api/v1/invoices?${params.toString()}`),
-        api.get<Sale[]>('/api/v1/sales'),
+        api.get<Invoice[]>(`/api/v1/invoices?${params.toString()}`).catch(() => ({ data: [] as Invoice[] })),
+        api.get<Sale[]>('/api/v1/sales').catch(() => ({ data: [] as Sale[] })),
         api.get<Sale[]>('/api/v1/invoices/candidates/sales').catch(() => ({ data: [] as Sale[] })),
-        customerService.getCustomers({ isActive: true }),
+        customerService.getCustomers({ size: 500 }).catch(() => []),
       ]);
 
-      setInvoices(invRes.data);
-      setSales(salesRes.data);
-      setCandidateSales(candidatesRes.data);
-      setCustomers(customersList);
+      setInvoices(Array.isArray(invRes.data) ? invRes.data : ((invRes.data as any)?.items || []));
+      setSales(Array.isArray(salesRes.data) ? salesRes.data : ((salesRes.data as any)?.items || []));
+      setCandidateSales(Array.isArray(candidatesRes.data) ? candidatesRes.data : ((candidatesRes.data as any)?.items || []));
+      setCustomers(customersList || []);
     } catch (err) {
       showError(getApiErrorMessage(err, 'Erreur lors du chargement des factures clients.'));
     } finally {

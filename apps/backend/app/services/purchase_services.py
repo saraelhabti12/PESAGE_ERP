@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.notification_model import NotificationType
@@ -368,7 +368,26 @@ class PurchaseService:
             query = query.filter(PurchaseOrder.supplier_id == supplier_id)
 
         if status_filter:
-            query = query.filter(PurchaseOrder.status == status_filter)
+            s_clean = status_filter.strip().upper()
+            if s_clean == "RECEIVABLE":
+                query = query.filter(
+                    PurchaseOrder.status.in_([
+                        PurchaseOrderStatus.APPROVED,
+                        PurchaseOrderStatus.PARTIALLY_RECEIVED,
+                    ])
+                )
+            elif "," in status_filter:
+                raw_statuses = [st.strip().upper() for st in status_filter.split(",") if st.strip()]
+                valid_statuses = [
+                    PurchaseOrderStatus(st) for st in raw_statuses if st in PurchaseOrderStatus.__members__
+                ]
+                if valid_statuses:
+                    query = query.filter(PurchaseOrder.status.in_(valid_statuses))
+            else:
+                if s_clean in PurchaseOrderStatus.__members__:
+                    query = query.filter(PurchaseOrder.status == PurchaseOrderStatus(s_clean))
+                else:
+                    query = query.filter(PurchaseOrder.status == status_filter)
 
         if start_date:
             query = query.filter(PurchaseOrder.order_date >= start_date)
@@ -421,7 +440,7 @@ class PurchaseReceiptService:
         if order.status not in (PurchaseOrderStatus.APPROVED, PurchaseOrderStatus.PARTIALLY_RECEIVED):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Impossible de réceptionner une commande au statut '{order.status.value}'. La commande doit être approuvée.",
+                detail=f"Impossible de réceptionner la commande '{order.reference}' au statut '{order.status.value}'. La commande doit d'abord être formellement approuvée par un responsable habilité.",
             )
 
         # 2. Reference validation or generation
@@ -614,8 +633,11 @@ class PurchaseReceiptService:
     @staticmethod
     def list_receipts(
         db: Session,
+        search: Optional[str] = None,
         purchase_order_id: Optional[int] = None,
         supplier_id: Optional[int] = None,
+        warehouse_id: Optional[int] = None,
+        status_filter: Optional[str] = None,
         start_date: Optional[datetime] = None,
         end_date: Optional[datetime] = None,
         skip: int = 0,
@@ -623,19 +645,41 @@ class PurchaseReceiptService:
     ) -> Tuple[List[PurchaseReceipt], int]:
         query = (
             db.query(PurchaseReceipt)
+            .join(PurchaseReceipt.purchase_order)
+            .join(PurchaseOrder.supplier)
             .options(
                 selectinload(PurchaseReceipt.items).selectinload(PurchaseReceiptItem.product),
                 selectinload(PurchaseReceipt.items).selectinload(PurchaseReceiptItem.warehouse),
                 selectinload(PurchaseReceipt.receiver),
                 selectinload(PurchaseReceipt.warehouse),
+                selectinload(PurchaseReceipt.purchase_order).selectinload(PurchaseOrder.supplier),
+                selectinload(PurchaseReceipt.purchase_order).selectinload(PurchaseOrder.creator),
             )
         )
 
+        if search:
+            s = f"%{search.strip()}%"
+            query = query.filter(
+                or_(
+                    PurchaseReceipt.reference.ilike(s),
+                    PurchaseReceipt.notes.ilike(s),
+                    PurchaseOrder.reference.ilike(s),
+                    BusinessPartner.legal_name.ilike(s),
+                    BusinessPartner.code.ilike(s),
+                )
+            )
+
         if supplier_id:
-            query = query.join(PurchaseReceipt.purchase_order).filter(PurchaseOrder.supplier_id == supplier_id)
+            query = query.filter(PurchaseOrder.supplier_id == supplier_id)
 
         if purchase_order_id:
             query = query.filter(PurchaseReceipt.purchase_order_id == purchase_order_id)
+
+        if warehouse_id:
+            query = query.filter(PurchaseReceipt.warehouse_id == warehouse_id)
+
+        if status_filter and status_filter.lower() != "all":
+            query = query.filter(PurchaseReceipt.status == status_filter)
 
         if start_date:
             query = query.filter(PurchaseReceipt.receipt_date >= start_date)

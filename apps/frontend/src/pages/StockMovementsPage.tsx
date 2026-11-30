@@ -14,6 +14,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { StockMovement, StockMovementType } from '../types/stock';
 import { Warehouse } from '../types/warehouse';
 import { MOVEMENT_TYPE_CONFIG } from '../constants/stock';
+import { StockMovementPrintButton } from '@/components/print/PrintLaunchers';
 
 export const StockMovementsPage: React.FC = () => {
   const [movements, setMovements] = useState<StockMovement[]>([]);
@@ -154,19 +155,20 @@ export const StockMovementsPage: React.FC = () => {
                 <th className="px-6 py-4 text-center">Quantité Flux</th>
                 <th className="px-6 py-4 text-center">Avant / Après</th>
                 <th className="px-6 py-4">Motif & Référence</th>
+                <th className="px-4 py-4 text-right">Bon</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
+                  <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
                     <RotateCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-500" />
                     Chargement de l'audit log...
                   </td>
                 </tr>
               ) : filteredMovements.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
+                  <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
                     <History className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                     Aucun mouvement enregistré.
                   </td>
@@ -240,6 +242,9 @@ export const StockMovementsPage: React.FC = () => {
                         <div className="text-xs text-slate-600 mt-0.5">
                           {m.reason || '—'}
                         </div>
+                      </td>
+                      <td className="px-4 py-4 text-right">
+                        <StockMovementPrintButton movement={m} />
                       </td>
                     </tr>
                   );

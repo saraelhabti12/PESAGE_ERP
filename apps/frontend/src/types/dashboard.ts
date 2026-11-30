@@ -123,9 +123,10 @@ export interface VehiclesDashboardStats {
 }
 
 export interface DashboardStatsResponse {
-  catalog: CatalogDashboardStats;
-  partners: PartnersDashboardStats;
-  purchases: PurchasesDashboardStats;
+  // Sections are omitted (null) by the backend when the account lacks the related permission.
+  catalog?: CatalogDashboardStats | null;
+  partners?: PartnersDashboardStats | null;
+  purchases?: PurchasesDashboardStats | null;
   sales?: SalesDashboardStats | null;
   quotes?: QuotesDashboardStats | null;
   invoices?: InvoicesDashboardStats | null;

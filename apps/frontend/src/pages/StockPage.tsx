@@ -22,8 +22,13 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { StockBalance, StockStats, StockAdjustmentCreate, StockThresholdUpdate } from '../types/stock';
 import { Warehouse } from '../types/warehouse';
 import { STOCK_STATUS_LABELS } from '../constants/stock';
+import { useAuth } from '@/context/AuthContext';
+import { StockMovementPickerButton } from '@/components/print/PrintLaunchers';
 
 export const StockPage: React.FC = () => {
+  // Impression des bons de mouvement : uniquement si l'utilisateur peut déjà consulter les mouvements.
+  const { can } = useAuth();
+  const canPrintMovements = can(['stock_movements.view']);
   const [stockBalances, setStockBalances] = useState<StockBalance[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [stats, setStats] = useState<StockStats | null>(null);
@@ -424,6 +429,13 @@ export const StockPage: React.FC = () => {
                         >
                           <AlertTriangle className="w-4 h-4" />
                         </button>
+                        {canPrintMovements && (
+                          <StockMovementPickerButton
+                            productId={b.product_id}
+                            warehouseId={b.warehouse_id}
+                            productLabel={`${b.product?.sku || ''} ${b.product?.designation || ''} — ${b.warehouse?.code || ''}`.trim()}
+                          />
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.models.credit_note_model import CreditNoteReason
+from app.models.credit_note_model import CreditNoteReason, CreditNoteType
 from app.models.user_model import User
 from app.schemas.credit_note_schemas import CreditNoteCreate, CreditNoteRead
 from app.security.deps import get_current_user, require_permission, require_any_permission
@@ -17,11 +17,13 @@ router = APIRouter(prefix="/credit-notes", tags=["Credit Notes"])
     "",
     response_model=List[CreditNoteRead],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_any_permission("invoices.view", "customers.view", "partners.view"))],
+    dependencies=[Depends(require_any_permission("invoices.view", "customers.view", "partners.view", "purchases.view"))],
 )
 def list_credit_notes(
     search: Optional[str] = Query(None),
+    credit_note_type: Optional[CreditNoteType] = Query(None),
     customer: Optional[int] = Query(None, alias="customer_id"),
+    supplier: Optional[int] = Query(None, alias="supplier_id"),
     invoice: Optional[int] = Query(None, alias="invoice_id"),
     reason: Optional[str] = Query(None),
     status_filter: Optional[str] = Query(None, alias="status"),
@@ -32,14 +34,16 @@ def list_credit_notes(
     page: int = Query(1, ge=1),
     size: int = Query(50, ge=1, le=500),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_any_permission("invoices.view", "customers.view", "partners.view")),
+    current_user: User = Depends(require_any_permission("invoices.view", "customers.view", "partners.view", "purchases.view")),
 ):
-    """Lists credit notes with advanced filtering (search, customer, invoice, reason, dates, amounts)."""
+    """Lists credit notes with advanced filtering (search, type, customer, supplier, invoice, reason, dates, amounts)."""
     skip = (page - 1) * size
     items, _ = CreditNoteService.list_credit_notes(
         db=db,
         search=search,
+        credit_note_type=credit_note_type,
         customer_id=customer,
+        supplier_id=supplier,
         invoice_id=invoice,
         reason=reason,
         status_filter=status_filter,

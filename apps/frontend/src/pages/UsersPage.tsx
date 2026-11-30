@@ -199,16 +199,16 @@ export const UsersPage: React.FC = () => {
       header: 'Utilisateur',
       accessor: (u) => (
         <div>
-          <span className="font-semibold text-slate-100 block">
+          <span className="font-semibold text-slate-900 dark:text-slate-100 block">
             {u.first_name} {u.last_name}
           </span>
-          <span className="text-[11px] text-slate-400 font-mono block">{u.email}</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono block">{u.email}</span>
         </div>
       ),
     },
     {
       header: 'Téléphone',
-      accessor: (u) => <span className="text-slate-400 font-mono">{u.phone || '-'}</span>,
+      accessor: (u) => <span className="text-slate-600 dark:text-slate-400 font-mono">{u.phone || '-'}</span>,
     },
     {
       header: 'Rôles attribués',
@@ -217,29 +217,29 @@ export const UsersPage: React.FC = () => {
           {u.roles?.map((r) => (
             <span
               key={r.id}
-              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-brand-500/10 text-brand-300 border border-brand-500/20 text-[10px] font-semibold"
+              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/20 text-[10px] font-semibold"
             >
               <Shield className="w-2.5 h-2.5" />
               <span>{r.name}</span>
             </span>
-          )) || <span className="text-slate-500">-</span>}
+          )) || <span className="text-slate-500 dark:text-slate-400">-</span>}
         </div>
       ),
     },
     {
       header: 'Dernière connexion',
-      accessor: (u) => <span className="text-slate-400 text-[11px]">{formatDate(u.last_login_at)}</span>,
+      accessor: (u) => <span className="text-slate-600 dark:text-slate-400 text-[11px]">{formatDate(u.last_login_at)}</span>,
     },
     {
       header: 'Statut',
       accessor: (u) =>
         u.is_active ? (
-          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20">
             <CheckCircle2 className="w-3 h-3" />
             <span>Actif</span>
           </span>
         ) : (
-          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20">
             <Ban className="w-3 h-3" />
             <span>Inactif</span>
           </span>
@@ -290,7 +290,7 @@ export const UsersPage: React.FC = () => {
             {canUpdate && (
               <button
                 onClick={() => openEditModal(u)}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
                 title="Modifier l'utilisateur"
               >
                 <Edit2 className="w-3.5 h-3.5" />
@@ -299,7 +299,7 @@ export const UsersPage: React.FC = () => {
             {canDelete && u.is_active && u.id !== currentUser?.id && (
               <button
                 onClick={() => setDeactivatingUser(u)}
-                className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-colors border border-rose-500/20"
+                className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-colors border border-rose-200 dark:border-rose-500/20"
                 title="Désactiver l'utilisateur"
               >
                 <Ban className="w-3.5 h-3.5" />
@@ -416,7 +416,7 @@ export const UsersPage: React.FC = () => {
                         setFormData({ ...formData, role_ids: formData.role_ids.filter((id) => id !== role.id) });
                       }
                     }}
-                    className="rounded bg-slate-900 border-slate-800 text-brand-600 focus:ring-0"
+                    className="rounded border-app-border text-pesage-blue focus:ring-pesage-blue"
                   />
                   <span>{role.name}</span>
                 </label>
@@ -455,7 +455,7 @@ export const UsersPage: React.FC = () => {
           }
         >
           {modalError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
               {modalError}
             </div>
           )}
@@ -498,7 +498,7 @@ export const UsersPage: React.FC = () => {
                 type="tel"
                 value={editFormData.phone}
                 onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
-                className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 text-xs focus:outline-none focus:border-brand-500 font-mono"
+                className="w-full px-3.5 py-2 bg-app-surface border border-app-border rounded-xl text-app-text text-xs focus:outline-none focus:border-pesage-blue font-mono"
               />
             </FormField>
 
@@ -517,7 +517,7 @@ export const UsersPage: React.FC = () => {
                 {rolesList.map((role) => (
                   <label
                     key={role.id}
-                    className="flex items-center space-x-2 p-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 font-medium cursor-pointer"
+                    className="flex items-center space-x-2 p-2 rounded-xl bg-app-surface border border-app-border text-xs text-app-text font-medium cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -532,7 +532,7 @@ export const UsersPage: React.FC = () => {
                           });
                         }
                       }}
-                      className="rounded bg-slate-900 border-slate-800 text-brand-600 focus:ring-0"
+                      className="rounded border-app-border text-pesage-blue focus:ring-pesage-blue"
                     />
                     <span>{role.name}</span>
                   </label>
@@ -546,9 +546,9 @@ export const UsersPage: React.FC = () => {
                 id="user_is_active"
                 checked={editFormData.is_active}
                 onChange={(e) => setEditFormData({ ...editFormData, is_active: e.target.checked })}
-                className="rounded bg-slate-950 border-slate-800 text-brand-600 focus:ring-0 cursor-pointer"
+                className="rounded border-app-border text-pesage-blue focus:ring-pesage-blue cursor-pointer"
               />
-              <label htmlFor="user_is_active" className="text-xs text-slate-300 font-semibold cursor-pointer">
+              <label htmlFor="user_is_active" className="text-xs text-slate-700 dark:text-slate-300 font-semibold cursor-pointer">
                 Compte utilisateur actif
               </label>
             </div>

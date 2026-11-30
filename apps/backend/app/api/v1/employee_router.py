@@ -29,16 +29,16 @@ def get_next_employee_code(
     "",
     response_model=List[EmployeeRead],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permission("users.view"))],
+    dependencies=[Depends(get_current_user)],
 )
 def list_employees(
     search: Optional[str] = Query(None),
     department: Optional[str] = Query(None),
     is_active: Optional[bool] = Query(None),
     page: int = Query(1, ge=1),
-    size: int = Query(50, ge=1, le=500),
+    size: int = Query(200, ge=1, le=500),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permission("users.view")),
+    current_user: User = Depends(get_current_user),
 ):
     """Lists employees with search, department filtering, and pagination."""
     skip = (page - 1) * size

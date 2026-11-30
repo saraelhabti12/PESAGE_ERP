@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.db.database import get_db
 from app.models.user_model import User
 from app.schemas.unit_schemas import UnitCreate, UnitResponse, UnitUpdate
-from app.security.deps import require_permission
+from app.security.deps import get_current_user, require_permission
 from app.services.catalog_services import CatalogService
 
 router = APIRouter(prefix="/units", tags=["units"])
@@ -14,11 +14,11 @@ router = APIRouter(prefix="/units", tags=["units"])
 @router.get("", response_model=List[UnitResponse])
 def get_units(
     page: int = Query(1, ge=1),
-    size: int = Query(50, ge=1, le=100),
+    size: int = Query(100, ge=1, le=500),
     search: Optional[str] = Query(None),
     is_active: Optional[bool] = Query(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permission("units.view")),
+    current_user: User = Depends(get_current_user),
 ):
     items, _ = CatalogService.get_units(db, page=page, size=size, search=search, is_active=is_active)
     return items
@@ -28,7 +28,7 @@ def get_units(
 def get_unit(
     unit_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permission("units.view")),
+    current_user: User = Depends(get_current_user),
 ):
     return CatalogService.get_unit_by_id(db, unit_id)
 

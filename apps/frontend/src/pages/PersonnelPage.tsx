@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { api, getApiErrorMessage } from '@/lib/api';
+import { api, API_BASE_URL, getApiErrorMessage } from '@/lib/api';
 import { Employee, EmployeeCreate } from '@/types/employees';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { SearchBar } from '@/components/ui/SearchBar';
@@ -144,7 +144,7 @@ export const PersonnelPage: React.FC = () => {
 
   const handleExportExcel = () => {
     const token = localStorage.getItem('access_token');
-    const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/v1/exports/employees`;
+    const url = `${API_BASE_URL}/api/v1/exports/employees`;
     fetch(url, { headers: { Authorization: `Bearer ${token}` } })
       .then((res) => res.blob())
       .then((blob) => {

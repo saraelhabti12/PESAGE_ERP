@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { api, getApiErrorMessage } from '@/lib/api';
+import { api, API_BASE_URL, getApiErrorMessage } from '@/lib/api';
 import { customerService } from '@/services/customerService';
 import {
   Expense,
@@ -99,17 +99,17 @@ export const ExpensesPage: React.FC = () => {
       const expensesUrl = params.toString() ? `/api/v1/expenses?${params.toString()}` : '/api/v1/expenses';
 
       const [expRes, recRes, catRes, suppList, statsRes] = await Promise.all([
-        api.get<Expense[]>(expensesUrl),
-        api.get<RecurringExpense[]>('/api/v1/expenses/recurring'),
-        api.get<ExpenseCategory[]>('/api/v1/expenses/categories'),
-        customerService.getSuppliers({ isActive: true }),
-        api.get<ExpenseStats>('/api/v1/expenses/stats'),
+        api.get<Expense[]>(expensesUrl).catch(() => ({ data: [] as Expense[] })),
+        api.get<RecurringExpense[]>('/api/v1/expenses/recurring').catch(() => ({ data: [] as RecurringExpense[] })),
+        api.get<ExpenseCategory[]>('/api/v1/expenses/categories').catch(() => ({ data: [] as ExpenseCategory[] })),
+        customerService.getSuppliers({ size: 500 }).catch(() => []),
+        api.get<ExpenseStats>('/api/v1/expenses/stats').catch(() => ({ data: null })),
       ]);
-      setExpenses(expRes.data);
-      setRecurringExpenses(recRes.data);
-      setCategories(catRes.data);
-      setSuppliers(suppList);
-      setStats(statsRes.data);
+      setExpenses(Array.isArray(expRes.data) ? expRes.data : ((expRes.data as any)?.items || []));
+      setRecurringExpenses(Array.isArray(recRes.data) ? recRes.data : ((recRes.data as any)?.items || []));
+      setCategories(Array.isArray(catRes.data) ? catRes.data : ((catRes.data as any)?.items || []));
+      setSuppliers(suppList || []);
+      if (statsRes.data) setStats(statsRes.data);
     } catch (err) {
       showError(getApiErrorMessage(err, 'Erreur lors du chargement des dépenses.'));
     } finally {
@@ -195,7 +195,7 @@ export const ExpensesPage: React.FC = () => {
 
   const handleExportExcel = () => {
     const token = localStorage.getItem('access_token');
-    const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/v1/exports/expenses`;
+    const url = `${API_BASE_URL}/api/v1/exports/expenses`;
     fetch(url, { headers: { Authorization: `Bearer ${token}` } })
       .then((res) => res.blob())
       .then((blob) => {

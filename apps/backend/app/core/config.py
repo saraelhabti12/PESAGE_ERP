@@ -31,13 +31,35 @@ class Settings(BaseSettings):
 
     OPENAI_API_KEY: str = ""
 
+    # --- PESAGE Licensing Platform R2 (client-side integration, see LICENSING_SETUP_GUIDE.md) ---
+    # Licensing cannot be disabled when APP_ENV=production (enforced in app/licensing/licensing_config.py).
+    LICENSING_ENABLED: bool = True
+    # Base URL of the Licensing Authority (without /v1). HTTPS required; http:// only for localhost/127.0.0.1.
+    LICENSING_API_URL: str = "http://127.0.0.1:8100"
+    # Directory of pinned PUBLIC keys (<kid>_public.pem). Relative paths are resolved from apps/backend.
+    LICENSING_TRUSTED_KEYS_DIR: str = "app/licensing/trusted_keys"
+    # Company identity the signed tokens must carry (company_code and/or ICE). At least one is required.
+    LICENSING_COMPANY_CODE: str = ""
+    LICENSING_ICE_TAX_ID: str = ""
+    # Disk anchor of the installation identity (persistent volume in Docker: /app/data is apps/backend/data).
+    LICENSING_INSTALLATION_ID_FILE: str = "data/installation.id"
+    LICENSING_VALIDATION_INTERVAL_HOURS: int = 24
+    LICENSING_RETRY_INTERVAL_MINUTES: int = 60
+    LICENSING_HTTP_TIMEOUT_SECONDS: float = 15.0
+    # Optional text shown on the activation page (e.g. "support@pesage2000.ma — 05 22 00 00 00").
+    LICENSING_SUPPORT_CONTACT: str = ""
+
     CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://localhost:5173",
+        "http://localhost:5174",
         "http://localhost:8000",
+        "http://localhost:8001",
         "http://127.0.0.1:3000",
         "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
         "http://127.0.0.1:8000",
+        "http://127.0.0.1:8001",
     ]
 
     @field_validator("CORS_ORIGINS", mode="before")

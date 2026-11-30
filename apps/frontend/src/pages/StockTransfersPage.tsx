@@ -8,11 +8,14 @@ import {
   RotateCw,
   ArrowRight,
   AlertTriangle,
+  Printer,
 } from 'lucide-react';
+import { DocumentPreviewModal } from '@/components/common/DocumentPreviewModal';
+import { StockTransferDocument, StockTransferPrintData } from '@/components/print/AdditionalPrintDocuments';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { Product } from '../types/catalog';
 import { Warehouse } from '../types/warehouse';
-import { StockBalance, StockTransferCreate, StockTransferResponse } from '../types/stock';
+import { StockBalance, StockMovement, StockTransferCreate, StockTransferResponse } from '../types/stock';
 
 export const StockTransfersPage: React.FC = () => {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -37,6 +40,9 @@ export const StockTransfersPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [successResult, setSuccessResult] = useState<StockTransferResponse | null>(null);
+  // Données figées du dernier transfert réussi, pour l'impression du bon de transfert.
+  const [lastTransfer, setLastTransfer] = useState<StockTransferPrintData | null>(null);
+  const [isTransferPrintOpen, setIsTransferPrintOpen] = useState<boolean>(false);
 
   const fetchPrerequisites = async () => {
     setIsLoadingPrereqs(true);
@@ -148,10 +154,31 @@ export const StockTransfersPage: React.FC = () => {
   const dstQtyAfter = dstQtyCurrent + formData.quantity;
   const isInsufficient = formData.quantity > srcAvailCurrent;
 
+  // Retrouve les mouvements TRANSFER_OUT / TRANSFER_IN du transfert qui vient d'être effectué.
+  // Un mouvement n'est retenu que s'il correspond exactement (article, dépôt, quantité, type TRANSFER)
+  // et a été créé dans les 2 minutes ; sinon aucun numéro n'est affiché.
+  const findTransferMovementIds = async (t: StockTransferPrintData) => {
+    const startedAt = new Date(t.date).getTime();
+    const fetchLatest = async (warehouseId: number, movementType: string) => {
+      const res = await api.get<StockMovement[]>('/api/v1/stock/movements', {
+        params: { product_id: t.productId, warehouse_id: warehouseId, movement_type: movementType, size: 1 },
+      });
+      const m = Array.isArray(res.data) ? res.data[0] : undefined;
+      const recent = m ? Math.abs(new Date(m.created_at).getTime() - startedAt) < 120000 : false;
+      return m && recent && m.reference_type === 'TRANSFER' && Number(m.quantity) === t.quantity ? m.id : null;
+    };
+    const [outId, inId] = await Promise.all([
+      fetchLatest(t.sourceWarehouseId, 'TRANSFER_OUT'),
+      fetchLatest(t.destWarehouseId, 'TRANSFER_IN'),
+    ]);
+    return { transferOutMovementId: outId, transferInMovementId: inId };
+  };
+
   const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccessResult(null);
+    setLastTransfer(null);
 
     if (formData.source_warehouse_id === formData.dest_warehouse_id) {
       setError('Le dépôt de départ et le dépôt de destination doivent être différents.');
@@ -179,6 +206,29 @@ export const StockTransfersPage: React.FC = () => {
     try {
       const res = await api.post<StockTransferResponse>('/api/v1/stock/transfers', formData);
       setSuccessResult(res.data);
+      // Bon de transfert : uniquement les valeurs soumises et celles renvoyées par l'API
+      // (l'endpoint ne renvoie ni l'article ni les identifiants des mouvements).
+      const submitted = { ...formData };
+      const transferPrint: StockTransferPrintData = {
+        date: new Date().toISOString(),
+        product: products.find((p) => p.id === Number(submitted.product_id)) || null,
+        productId: Number(submitted.product_id),
+        sourceWarehouse: warehouses.find((w) => w.id === Number(submitted.source_warehouse_id)) || null,
+        sourceWarehouseId: Number(submitted.source_warehouse_id),
+        destWarehouse: warehouses.find((w) => w.id === Number(submitted.dest_warehouse_id)) || null,
+        destWarehouseId: Number(submitted.dest_warehouse_id),
+        quantity: Number(submitted.quantity),
+        reason: submitted.reason || null,
+        transferOutMovementId: null,
+        transferInMovementId: null,
+        sourceQuantityAfter: res.data.source_quantity,
+        destQuantityAfter: res.data.dest_quantity,
+      };
+      setLastTransfer(transferPrint);
+      // Numéros des deux mouvements réellement créés (lecture seule) ; ignoré si non autorisé.
+      findTransferMovementIds(transferPrint)
+        .then((ids) => setLastTransfer((prev) => (prev === transferPrint ? { ...prev, ...ids } : prev)))
+        .catch(() => undefined);
 
       // Refetch exact balances after transfer
       const [srcRes, dstRes] = await Promise.all([
@@ -237,8 +287,29 @@ export const StockTransfersPage: React.FC = () => {
               Nouveau stock source: {successResult.source_quantity} {unitSymbol} | Nouveau stock
               destination: {successResult.dest_quantity} {unitSymbol}
             </div>
+            {lastTransfer && (
+              <button
+                type="button"
+                onClick={() => setIsTransferPrintOpen(true)}
+                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimer le bon de transfert
+              </button>
+            )}
           </div>
         </div>
+      )}
+
+      {lastTransfer && (
+        <DocumentPreviewModal
+          isOpen={isTransferPrintOpen}
+          onClose={() => setIsTransferPrintOpen(false)}
+          title="Aperçu Bon de Transfert Inter-Dépôts"
+          documentRef={lastTransfer.transferOutMovementId ? `Transfert-${lastTransfer.transferOutMovementId}` : 'Bon-de-transfert'}
+        >
+          <StockTransferDocument transfer={lastTransfer} />
+        </DocumentPreviewModal>
       )}
 
       {/* Error Alert */}

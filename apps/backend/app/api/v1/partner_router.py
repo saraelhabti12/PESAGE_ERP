@@ -17,7 +17,7 @@ from app.schemas.partner_schemas import (
     PartnerTypeEnum,
     PartnerUpdate,
 )
-from app.security.deps import require_any_permission, require_permission
+from app.security.deps import get_current_user, require_any_permission, require_permission
 from app.services.partner_services import PartnerService
 
 router = APIRouter(tags=["Partners, Customers & Suppliers"])
@@ -45,16 +45,17 @@ def get_next_partner_code(
     "/partners",
     response_model=List[PartnerResponse],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_any_permission("partners.view", "customers.view", "suppliers.view", "quotes.view", "sales.view", "purchases.view", "invoices.view", "tickets.view"))],
+    dependencies=[Depends(get_current_user)],
 )
 def get_partners(
     page: int = Query(1, ge=1),
-    size: int = Query(200, ge=1, le=1000),
+    size: int = Query(500, ge=1, le=1000),
     search: Optional[str] = Query(None),
     is_active: Optional[bool] = Query(None),
     type: Optional[PartnerTypeEnum] = Query(None),
     partner_type: Optional[PartnerTypeEnum] = Query(None),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Lists business partners with optional search, type, and status filtering."""
     effective_type = type or partner_type
@@ -142,14 +143,15 @@ def delete_partner(
     "/customers",
     response_model=List[PartnerResponse],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_any_permission("customers.view", "partners.view", "quotes.view", "sales.view", "invoices.view", "tickets.view"))],
+    dependencies=[Depends(get_current_user)],
 )
 def get_customers(
     page: int = Query(1, ge=1),
-    size: int = Query(200, ge=1, le=1000),
+    size: int = Query(500, ge=1, le=1000),
     search: Optional[str] = Query(None),
     is_active: Optional[bool] = Query(None),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Lists customers (partner_type is CUSTOMER or CUSTOMER_SUPPLIER)."""
     items, _ = PartnerService.get_partners(
@@ -162,11 +164,12 @@ def get_customers(
     "/customers/{partner_id}",
     response_model=PartnerDetailResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_any_permission("customers.view", "partners.view", "quotes.view", "sales.view", "invoices.view", "tickets.view"))],
+    dependencies=[Depends(get_current_user)],
 )
 def get_customer(
     partner_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Retrieves customer detail."""
     partner = PartnerService.get_partner_by_id(db, partner_id)
@@ -183,14 +186,15 @@ def get_customer(
     "/suppliers",
     response_model=List[PartnerResponse],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_any_permission("suppliers.view", "partners.view", "purchases.view", "invoices.view"))],
+    dependencies=[Depends(get_current_user)],
 )
 def get_suppliers(
     page: int = Query(1, ge=1),
-    size: int = Query(200, ge=1, le=1000),
+    size: int = Query(500, ge=1, le=1000),
     search: Optional[str] = Query(None),
     is_active: Optional[bool] = Query(None),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Lists suppliers (partner_type is SUPPLIER or CUSTOMER_SUPPLIER)."""
     items, _ = PartnerService.get_partners(
@@ -203,11 +207,12 @@ def get_suppliers(
     "/suppliers/{partner_id}",
     response_model=PartnerDetailResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permission("suppliers.view"))],
+    dependencies=[Depends(get_current_user)],
 )
 def get_supplier(
     partner_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Retrieves supplier detail."""
     partner = PartnerService.get_partner_by_id(db, partner_id)

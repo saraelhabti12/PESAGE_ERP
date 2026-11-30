@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { api, getApiErrorMessage } from '@/lib/api';
+import { api, API_BASE_URL, getApiErrorMessage } from '@/lib/api';
 import {
   CreditNote,
   CreditNoteCreate,
   CreditNoteItemCreate,
   CreditNoteReason,
   CreditNoteStatus,
+  CreditNoteType,
 } from '@/types/creditNotes';
 import { Invoice } from '@/types/invoices';
 import { Warehouse } from '@/types/warehouse';
@@ -97,13 +98,14 @@ export const CreditNotesPage: React.FC = () => {
     setIsLoading(true);
     try {
       const params = new URLSearchParams();
+      params.append('credit_note_type', 'CUSTOMER');
       if (periodFilter.dateFrom) params.append('date_from', periodFilter.dateFrom);
       if (periodFilter.dateTo) params.append('date_to', periodFilter.dateTo);
       if (statusFilter !== 'ALL') params.append('status', statusFilter);
       if (reasonFilter !== 'ALL') params.append('reason', reasonFilter);
       if (searchTerm.trim()) params.append('search', searchTerm.trim());
 
-      const cnUrl = params.toString() ? `/api/v1/credit-notes?${params.toString()}` : '/api/v1/credit-notes';
+      const cnUrl = params.toString() ? `/api/v1/credit-notes?${params.toString()}` : '/api/v1/credit-notes?credit_note_type=CUSTOMER';
 
       const [cnRes, invRes, whRes] = await Promise.all([
         api.get<CreditNote[]>(cnUrl),
@@ -174,6 +176,7 @@ export const CreditNotesPage: React.FC = () => {
     try {
       const payload: CreditNoteCreate = {
         invoice_id: selectedInvoiceId,
+        credit_note_type: CreditNoteType.CUSTOMER,
         reason: creditReason,
         reason_details: reasonDetails.trim() || undefined,
         notes: formNotes.trim() || undefined,
@@ -225,7 +228,7 @@ export const CreditNotesPage: React.FC = () => {
 
   const handleExportExcel = () => {
     const token = localStorage.getItem('access_token');
-    const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/v1/exports/credit-notes?status=${statusFilter === 'ALL' ? '' : statusFilter}`;
+    const url = `${API_BASE_URL}/api/v1/exports/credit-notes?status=${statusFilter === 'ALL' ? '' : statusFilter}`;
     const link = document.createElement('a');
     link.href = url;
     link.setAttribute('download', 'avoirs_clients.xlsx');

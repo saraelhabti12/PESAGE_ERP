@@ -23,6 +23,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { formatDateShort } from '@/lib/formatters';
+import { getUserDisplayName } from '@/lib/permissions';
 
 interface TopBarProps {
   onToggleMobileSidebar?: () => void;
@@ -36,7 +37,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleSidebarCollapse,
 }) => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, canAccess } = useAuth();
   const { theme, setTheme } = useTheme();
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -49,6 +50,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   const notifRef = useRef<HTMLDivElement>(null);
 
   const primaryRole = user?.roles?.[0]?.name || 'Utilisateur';
+  const displayName = getUserDisplayName(user);
+  const userInitial = (displayName[0] || 'U').toUpperCase();
 
   // Fetch unread count & notifications
   const fetchUnreadCount = useCallback(async () => {
@@ -67,8 +70,6 @@ export const TopBar: React.FC<TopBarProps> = ({
     try {
       const res = await api.get<AppNotification[]>('/api/v1/notifications?limit=20');
       setNotifications(res.data || []);
-      const unread = res.data.filter((n) => !n.is_read).length;
-      setUnreadCount(unread);
     } catch {
       // Non-blocking fallback
     } finally {
@@ -100,7 +101,9 @@ export const TopBar: React.FC<TopBarProps> = ({
     const nextState = !notifMenuOpen;
     setNotifMenuOpen(nextState);
     if (nextState) {
+      // Opening the panel only loads the list; it never marks anything as read.
       fetchNotifications();
+      fetchUnreadCount();
     }
   };
 
@@ -112,6 +115,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
         );
         setUnreadCount((prev) => Math.max(0, prev - 1));
+        fetchUnreadCount(); // re-sync with the persisted server count
       } catch (err) {
         console.error('Failed marking notification as read', err);
       }
@@ -184,12 +188,16 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             onClick={handleToggleNotifs}
             className="relative p-2 rounded-xl text-app-text-muted hover:text-app-text hover:bg-app-surface-hover transition-colors"
-            title="Notifications"
+            title={unreadCount > 0 ? `Notifications (${unreadCount} non lue${unreadCount > 1 ? 's' : ''})` : 'Notifications'}
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : 'Notifications'}
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-pesage-orange rounded-full ring-2 ring-white dark:ring-slate-900 animate-pulse">
-                {unreadCount > 9 ? '9+' : unreadCount}
+              <span
+                data-testid="notif-badge"
+                className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] leading-none font-bold tabular-nums text-white bg-pesage-orange rounded-full ring-2 ring-app-topbar"
+              >
+                {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
           </button>
@@ -234,18 +242,23 @@ export const TopBar: React.FC<TopBarProps> = ({
                     <div
                       key={notif.id}
                       onClick={() => handleMarkAsRead(notif)}
-                      className={`p-3.5 text-left flex items-start gap-3 cursor-pointer transition-colors ${
+                      data-read={notif.is_read ? 'true' : 'false'}
+                      className={`p-3.5 text-left flex items-start gap-3 cursor-pointer transition-colors border-l-2 ${
                         notif.is_read
-                          ? 'hover:bg-gray-50/60 dark:hover:bg-gray-800/40 opacity-75'
-                          : 'bg-blue-50/30 dark:bg-blue-950/20 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 font-medium'
+                          ? 'border-transparent hover:bg-app-surface-hover opacity-70'
+                          : 'border-pesage-orange bg-pesage-blue/[0.04] dark:bg-blue-950/30 hover:bg-pesage-blue/[0.07] dark:hover:bg-blue-950/40'
                       }`}
                     >
                       {renderNotifIcon(notif.type)}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs font-bold text-app-text-primary truncate">{notif.title}</p>
-                          {!notif.is_read && (
-                            <span className="w-2 h-2 rounded-full bg-pesage-orange shrink-0"></span>
+                          <p className={`text-xs truncate ${notif.is_read ? 'font-medium text-app-text-secondary' : 'font-bold text-app-text-primary'}`}>
+                            {notif.title}
+                          </p>
+                          {notif.is_read ? (
+                            <span className="text-[9px] font-medium text-app-text-muted shrink-0">Lue</span>
+                          ) : (
+                            <span className="w-2 h-2 rounded-full bg-pesage-orange shrink-0" aria-label="Non lue"></span>
                           )}
                         </div>
                         <p className="text-[11px] text-app-text-muted mt-0.5 line-clamp-2 leading-relaxed">
@@ -311,11 +324,11 @@ export const TopBar: React.FC<TopBarProps> = ({
               className="flex items-center space-x-2.5 p-1.5 pr-2.5 rounded-xl hover:bg-app-surface-hover transition-all border border-transparent hover:border-app-border"
             >
               <div className="w-8 h-8 rounded-full bg-pesage-blue text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                {user.first_name?.[0] || 'A'}
+                {userInitial}
               </div>
               <div className="hidden md:flex flex-col items-start text-left">
                 <span className="text-xs font-bold text-app-text leading-tight">
-                  {user.first_name} {user.last_name}
+                  {displayName}
                 </span>
                 <span className="text-[10px] text-app-text-muted font-semibold">
                   {primaryRole}
@@ -330,7 +343,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 {/* Header User Info */}
                 <div className="px-4 py-3 border-b border-app-border bg-app-surface-subtle">
                   <p className="text-xs font-bold text-app-text">
-                    {user.first_name} {user.last_name}
+                    {displayName}
                   </p>
                   <p className="text-[11px] text-app-text-muted truncate mt-0.5">
                     {user.email}
@@ -353,6 +366,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     <span>Mon profil</span>
                   </button>
 
+                  {canAccess('/parametres') && (
                   <button
                     onClick={() => {
                       setUserMenuOpen(false);
@@ -363,6 +377,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     <Settings className="w-4 h-4 text-app-text-muted" />
                     <span>Paramètres</span>
                   </button>
+                  )}
                 </div>
 
                 {/* Logout Divider */}

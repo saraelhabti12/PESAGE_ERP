@@ -13,7 +13,7 @@ from app.schemas.purchase_schemas import (
     PurchaseReceiptCreate,
     PurchaseReceiptRead,
 )
-from app.security.deps import require_permission
+from app.security.deps import get_current_user, require_any_permission, require_permission
 from app.services.purchase_services import PurchaseReceiptService, PurchaseService
 
 router = APIRouter(tags=["Purchases & Receipts"])
@@ -36,7 +36,7 @@ def get_purchases(
     start_date: Optional[datetime] = Query(None),
     end_date: Optional[datetime] = Query(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permission("purchases.view")),
+    current_user: User = Depends(require_any_permission("purchases.view", "purchase_receipts.view")),
 ):
     """List purchase orders with filtering and pagination."""
     skip = (page - 1) * size
@@ -158,19 +158,25 @@ def cancel_purchase(
 def get_receipts(
     page: int = Query(1, ge=1),
     size: int = Query(50, ge=1, le=100),
+    search: Optional[str] = Query(None),
     purchase_order_id: Optional[int] = Query(None),
     supplier_id: Optional[int] = Query(None),
+    warehouse_id: Optional[int] = Query(None),
+    status: Optional[str] = Query(None),
     start_date: Optional[datetime] = Query(None),
     end_date: Optional[datetime] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_permission("purchase_receipts.view")),
 ):
-    """List purchase receipts."""
+    """List purchase receipts with advanced search and filters."""
     skip = (page - 1) * size
     receipts, total = PurchaseReceiptService.list_receipts(
         db=db,
+        search=search,
         purchase_order_id=purchase_order_id,
         supplier_id=supplier_id,
+        warehouse_id=warehouse_id,
+        status_filter=status,
         start_date=start_date,
         end_date=end_date,
         skip=skip,

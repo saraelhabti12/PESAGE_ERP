@@ -14,10 +14,12 @@ from app.models.purchase_model import PurchaseOrder, PurchaseOrderItem, Purchase
 from app.models.sale_model import Sale, SaleItem, SaleStatus
 from app.schemas.invoice_schemas import (
     InvoiceCreate,
+    InvoiceFromInterventionCreate,
     InvoiceFromPurchaseCreate,
     InvoiceFromSaleCreate,
     InvoiceUpdate,
 )
+from app.models.maintenance_model import FinancialStatus, Intervention, InterventionPart
 from app.services.notification_services import NotificationService
 
 
@@ -734,3 +736,217 @@ class InvoiceService:
             .order_by(PurchaseOrder.order_date.desc(), PurchaseOrder.id.desc())
             .all()
         )
+
+    @classmethod
+    def get_invoiceable_interventions(cls, db: Session) -> List[Intervention]:
+        """Returns all completed/closed interventions marked TO_INVOICE that do not yet have an invoice."""
+        return (
+            db.query(Intervention)
+            .options(
+                selectinload(Intervention.customer),
+                selectinload(Intervention.equipment),
+                selectinload(Intervention.technician),
+                selectinload(Intervention.parts).selectinload(InterventionPart.product),
+            )
+            .filter(
+                Intervention.financial_status == FinancialStatus.TO_INVOICE,
+                Intervention.invoice_id.is_(None),
+            )
+            .order_by(Intervention.created_at.desc(), Intervention.id.desc())
+            .all()
+        )
+
+    @classmethod
+    def create_invoice_from_intervention(
+        cls,
+        db: Session,
+        data: InvoiceFromInterventionCreate,
+        user_id: int,
+    ) -> Invoice:
+        """Generates a customer invoice directly from a completed SAV intervention with labor and parts breakdown."""
+        intervention = (
+            db.query(Intervention)
+            .options(
+                selectinload(Intervention.parts).selectinload(InterventionPart.product),
+                selectinload(Intervention.customer),
+                selectinload(Intervention.equipment),
+            )
+            .filter(Intervention.id == data.intervention_id)
+            .first()
+        )
+        if not intervention:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Intervention introuvable.",
+            )
+
+        if intervention.invoice_id is not None or intervention.financial_status == FinancialStatus.INVOICED:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Une facture client existe déjà pour cette intervention (double facturation interdite).",
+            )
+
+        if intervention.financial_status not in (FinancialStatus.TO_INVOICE, FinancialStatus.PENDING):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cette intervention n'est pas facturable (statut financier actuel : {intervention.financial_status}).",
+            )
+
+        invoice_date = data.invoice_date or datetime.now(timezone.utc)
+        due_date = data.due_date or cls.calculate_due_date(invoice_date, data.payment_terms)
+
+        reference = cls.generate_invoice_reference(db, InvoiceType.CUSTOMER)
+
+        notes_parts = []
+        if data.notes:
+            notes_parts.append(data.notes)
+        notes_parts.append(f"Facturation Intervention SAV Réf: {intervention.intervention_code}")
+        if intervention.work_order_code:
+            notes_parts.append(f"Ordre de Travail: {intervention.work_order_code}")
+        if intervention.equipment:
+            eq_desc = f"Instrument client: {intervention.equipment.designation} (S/N: {intervention.equipment.serial_number or 'N/A'})"
+            notes_parts.append(eq_desc)
+
+        invoice = Invoice(
+            reference=reference,
+            invoice_type=InvoiceType.CUSTOMER,
+            customer_id=intervention.customer_id,
+            sale_id=intervention.sale_id,
+            invoice_date=invoice_date,
+            due_date=due_date,
+            status=InvoiceStatus.ISSUED,
+            payment_terms=data.payment_terms or "30 jours",
+            payment_method=data.payment_method,
+            notes="\n".join(notes_parts),
+            created_by=user_id,
+        )
+
+        total_subtotal_ht = 0.0
+        total_discount_amount = 0.0
+        total_tax_amount = 0.0
+        total_ttc = 0.0
+        line_count = 0
+
+        # 1. Main-d'œuvre
+        labor_val = float(intervention.labor_cost or 0.0)
+        if labor_val > 0:
+            l_sub, l_disc, l_tax, l_ttc = cls.calculate_line_totals(1.0, labor_val, 20.0, 0.0)
+            item = InvoiceItem(
+                description=f"Main-d'œuvre intervention SAV - {intervention.intervention_code}",
+                quantity=1.0,
+                unit_price_ht=labor_val,
+                tax_rate=20.0,
+                discount_rate=0.0,
+                line_subtotal_ht=l_sub,
+                line_discount=l_disc,
+                line_tax=l_tax,
+                line_total_ttc=l_ttc,
+            )
+            invoice.items.append(item)
+            total_subtotal_ht += l_sub
+            total_tax_amount += l_tax
+            total_ttc += l_ttc
+            line_count += 1
+
+        # 2. Frais de déplacement
+        travel_val = float(intervention.travel_cost or 0.0)
+        if travel_val > 0:
+            t_sub, t_disc, t_tax, t_ttc = cls.calculate_line_totals(1.0, travel_val, 20.0, 0.0)
+            item = InvoiceItem(
+                description=f"Frais de déplacement et logistique - {intervention.intervention_code}",
+                quantity=1.0,
+                unit_price_ht=travel_val,
+                tax_rate=20.0,
+                discount_rate=0.0,
+                line_subtotal_ht=t_sub,
+                line_discount=t_disc,
+                line_tax=t_tax,
+                line_total_ttc=t_ttc,
+            )
+            invoice.items.append(item)
+            total_subtotal_ht += t_sub
+            total_tax_amount += t_tax
+            total_ttc += t_ttc
+            line_count += 1
+
+        # 3. Pièces détachées
+        for part in intervention.parts:
+            p_qty = float(part.quantity or 1.0)
+            p_price = float(part.unit_price or 0.0)
+            p_tax_rate = float(part.tax_rate or 20.0)
+            p_sub, p_disc, p_tax, p_ttc = cls.calculate_line_totals(p_qty, p_price, p_tax_rate, 0.0)
+            item = InvoiceItem(
+                product_id=part.product_id,
+                description=part.designation or "Pièce de rechange SAV",
+                quantity=p_qty,
+                unit_price_ht=p_price,
+                tax_rate=p_tax_rate,
+                discount_rate=0.0,
+                line_subtotal_ht=p_sub,
+                line_discount=p_disc,
+                line_tax=p_tax,
+                line_total_ttc=p_ttc,
+            )
+            invoice.items.append(item)
+            total_subtotal_ht += p_sub
+            total_tax_amount += p_tax
+            total_ttc += p_ttc
+            line_count += 1
+
+        # 4. Autres frais
+        other_val = float(intervention.other_cost or 0.0)
+        if other_val > 0:
+            o_sub, o_disc, o_tax, o_ttc = cls.calculate_line_totals(1.0, other_val, 20.0, 0.0)
+            item = InvoiceItem(
+                description=f"Frais annexes et consommables - {intervention.intervention_code}",
+                quantity=1.0,
+                unit_price_ht=other_val,
+                tax_rate=20.0,
+                discount_rate=0.0,
+                line_subtotal_ht=o_sub,
+                line_discount=o_disc,
+                line_tax=o_tax,
+                line_total_ttc=o_ttc,
+            )
+            invoice.items.append(item)
+            total_subtotal_ht += o_sub
+            total_tax_amount += o_tax
+            total_ttc += o_ttc
+            line_count += 1
+
+        # Fallback if no specific cost lines were set
+        if line_count == 0:
+            tot_val = float(intervention.total_cost or 0.0)
+            f_sub, f_disc, f_tax, f_ttc = cls.calculate_line_totals(1.0, tot_val, 20.0, 0.0)
+            item = InvoiceItem(
+                description=f"Forfait intervention SAV - {intervention.intervention_code}",
+                quantity=1.0,
+                unit_price_ht=tot_val,
+                tax_rate=20.0,
+                discount_rate=0.0,
+                line_subtotal_ht=f_sub,
+                line_discount=f_disc,
+                line_tax=f_tax,
+                line_total_ttc=f_ttc,
+            )
+            invoice.items.append(item)
+            total_subtotal_ht += f_sub
+            total_tax_amount += f_tax
+            total_ttc += f_ttc
+
+        invoice.subtotal_ht = round(total_subtotal_ht, 2)
+        invoice.discount_amount = round(total_discount_amount, 2)
+        invoice.tax_amount = round(total_tax_amount, 2)
+        invoice.total_ttc = round(total_ttc, 2)
+        invoice.amount_paid = 0.00
+        invoice.amount_due = invoice.total_ttc
+
+        db.add(invoice)
+        db.flush()
+
+        # Link intervention to newly created invoice and update financial status
+        intervention.invoice_id = invoice.id
+        intervention.financial_status = FinancialStatus.INVOICED
+        db.commit()
+        db.refresh(invoice)
+        return invoice

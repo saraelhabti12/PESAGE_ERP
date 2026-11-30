@@ -2,9 +2,9 @@ from datetime import datetime, timezone
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, selectinload, aliased
 
-from app.models.credit_note_model import CreditNote, CreditNoteItem, CreditNoteReason, CreditNoteStatus
+from app.models.credit_note_model import CreditNote, CreditNoteItem, CreditNoteReason, CreditNoteStatus, CreditNoteType
 from app.models.invoice_model import Invoice, InvoiceItem, InvoiceStatus, InvoiceType
 from app.models.notification_model import NotificationType
 from app.models.partner_model import BusinessPartner
@@ -18,10 +18,10 @@ from app.services.stock_services import StockService
 
 class CreditNoteService:
     @staticmethod
-    def generate_reference(db: Session) -> str:
-        """Generates sequential reference: AV-YYYYMM-XXXX."""
+    def generate_reference(db: Session, credit_note_type: CreditNoteType = CreditNoteType.CUSTOMER) -> str:
+        """Generates sequential reference: AV-YYYYMM-XXXX (client) or AVF-YYYYMM-XXXX (fournisseur)."""
         now = datetime.now(timezone.utc)
-        prefix = f"AV-{now.strftime('%Y%m')}-"
+        prefix = f"AV-{now.strftime('%Y%m')}-" if credit_note_type == CreditNoteType.CUSTOMER else f"AVF-{now.strftime('%Y%m')}-"
         count = db.query(func.count(CreditNote.id)).filter(CreditNote.reference.like(f"{prefix}%")).scalar() or 0
         return f"{prefix}{count + 1:04d}"
 
@@ -45,11 +45,27 @@ class CreditNoteService:
                 detail="Impossible d'émettre un avoir sur une facture annulée.",
             )
 
-        if not invoice.customer_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Un avoir client ne peut être créé que sur une facture client.",
-            )
+        # Determine credit note type from data or infer from invoice
+        target_type = data.credit_note_type or (
+            CreditNoteType.SUPPLIER if invoice.invoice_type == InvoiceType.SUPPLIER else CreditNoteType.CUSTOMER
+        )
+
+        if target_type == CreditNoteType.CUSTOMER:
+            if invoice.invoice_type != InvoiceType.CUSTOMER or not invoice.customer_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Un avoir client ne peut être créé que sur une facture client.",
+                )
+            customer_id = invoice.customer_id
+            supplier_id = None
+        else:
+            if invoice.invoice_type != InvoiceType.SUPPLIER or not invoice.supplier_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Un avoir fournisseur ne peut être créé que sur une facture d'achat fournisseur.",
+                )
+            customer_id = None
+            supplier_id = invoice.supplier_id
 
         # Calculate already credited totals per invoice_item
         credited_qty_per_item = {}
@@ -62,13 +78,15 @@ class CreditNoteService:
                     if itm.invoice_item_id:
                         credited_qty_per_item[itm.invoice_item_id] = credited_qty_per_item.get(itm.invoice_item_id, 0.0) + float(itm.quantity)
 
-        reference = cls.generate_reference(db)
+        reference = cls.generate_reference(db, credit_note_type=target_type)
         credit_note_date = data.credit_note_date or datetime.now(timezone.utc)
 
         credit_note = CreditNote(
             reference=reference,
+            credit_note_type=target_type,
             invoice_id=invoice.id,
-            customer_id=invoice.customer_id,
+            customer_id=customer_id,
+            supplier_id=supplier_id,
             credit_note_date=credit_note_date,
             reason=data.reason,
             status=CreditNoteStatus.ISSUED,
@@ -140,9 +158,10 @@ class CreditNoteService:
         # Verify total credit note amount does not exceed eligible total
         max_eligible_amount = float(invoice.total_ttc) - total_already_credited
         if total_ttc > max_eligible_amount + 0.10:
+            type_label = "l'avoir client" if target_type == CreditNoteType.CUSTOMER else "l'avoir fournisseur"
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Le montant total de l'avoir ({total_ttc:.2f} DH) dépasse le solde maximum éligible ({max_eligible_amount:.2f} DH) de la facture {invoice.reference}.",
+                detail=f"Le montant total de {type_label} ({total_ttc:.2f} DH) dépasse le solde maximum éligible ({max_eligible_amount:.2f} DH) de la facture {invoice.reference}.",
             )
 
         credit_note.subtotal_ht = round(total_subtotal_ht, 2)
@@ -165,25 +184,41 @@ class CreditNoteService:
                         else:
                             raise HTTPException(
                                 status_code=status.HTTP_400_BAD_REQUEST,
-                                detail=f"Dépôt de retour obligatoire pour la réintégration en stock de '{itm.description}'.",
+                                detail=f"Dépôt obligatoire pour le mouvement de stock de '{itm.description}'.",
                             )
                     wh = db.query(Warehouse).filter(Warehouse.id == itm.warehouse_id, Warehouse.is_active == True).first()
                     if not wh:
                         raise HTTPException(
                             status_code=status.HTTP_400_BAD_REQUEST,
-                            detail=f"Le dépôt de retour spécifié pour '{itm.description}' est invalide ou inactif.",
+                            detail=f"Le dépôt spécifié pour '{itm.description}' est invalide ou inactif.",
                         )
-                    StockService.add_stock(
-                        db=db,
-                        product_id=itm.product_id,
-                        warehouse_id=itm.warehouse_id,
-                        quantity=itm.quantity,
-                        movement_type=StockMovementType.RETURN_IN,
-                        reference_type="CREDIT_NOTE",
-                        reference_id=credit_note.id,
-                        reason=f"Avoir {credit_note.reference} - Retour client",
-                        user_id=user_id,
-                    )
+
+                    if target_type == CreditNoteType.CUSTOMER:
+                        # Client return: increases stock
+                        StockService.add_stock(
+                            db=db,
+                            product_id=itm.product_id,
+                            warehouse_id=itm.warehouse_id,
+                            quantity=itm.quantity,
+                            movement_type=StockMovementType.RETURN_IN,
+                            reference_type="CREDIT_NOTE",
+                            reference_id=credit_note.id,
+                            reason=f"Avoir client {credit_note.reference} - Retour client",
+                            user_id=user_id,
+                        )
+                    else:
+                        # Supplier return: merchandise returned to supplier decreases our stock
+                        StockService.remove_stock(
+                            db=db,
+                            product_id=itm.product_id,
+                            warehouse_id=itm.warehouse_id,
+                            quantity=itm.quantity,
+                            movement_type=StockMovementType.RETURN_OUT,
+                            reference_type="SUPPLIER_CREDIT_NOTE",
+                            reference_id=credit_note.id,
+                            reason=f"Avoir fournisseur {credit_note.reference} - Retour marchandises au fournisseur",
+                            user_id=user_id,
+                        )
 
         # Recalculate invoice financials
         InvoiceService.recalculate_invoice_financials(db, invoice)
@@ -192,13 +227,15 @@ class CreditNoteService:
         db.refresh(credit_note)
 
         # Create notification
+        notif_title = "Avoir client émis" if target_type == CreditNoteType.CUSTOMER else "Avoir fournisseur émis"
+        notif_link = "/avoirs" if target_type == CreditNoteType.CUSTOMER else "/avoirs-fournisseurs"
         NotificationService.create_notification(
             db=db,
-            title="Avoir client émis",
+            title=notif_title,
             message=f"L'avoir {credit_note.reference} d'un montant de {credit_note.total_ttc:.2f} DH a été émis pour la facture {invoice.reference}.",
             type=NotificationType.INFO,
             user_id=user_id,
-            link="/avoirs",
+            link=notif_link,
         )
 
         return credit_note
@@ -210,6 +247,7 @@ class CreditNoteService:
             .options(
                 selectinload(CreditNote.items).selectinload(CreditNoteItem.product),
                 selectinload(CreditNote.customer),
+                selectinload(CreditNote.supplier),
                 selectinload(CreditNote.invoice),
                 selectinload(CreditNote.creator),
             )
@@ -226,22 +264,35 @@ class CreditNoteService:
         if cn.status == CreditNoteStatus.CANCELLED:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cet avoir est déjà annulé.")
 
-        # If stock was returned, remove it safely
+        # If stock was moved, reverse it safely
         for itm in cn.items:
             if itm.return_to_stock and itm.product_id and itm.warehouse_id:
                 product = db.query(Product).filter(Product.id == itm.product_id).first()
                 if product and product.track_stock:
-                    StockService.remove_stock(
-                        db=db,
-                        product_id=itm.product_id,
-                        warehouse_id=itm.warehouse_id,
-                        quantity=itm.quantity,
-                        movement_type=StockMovementType.ADJUSTMENT_OUT,
-                        reference_type="CREDIT_NOTE_CANCEL",
-                        reference_id=cn.id,
-                        reason=f"Annulation Avoir {cn.reference}",
-                        user_id=user_id,
-                    )
+                    if cn.credit_note_type == CreditNoteType.CUSTOMER:
+                        StockService.remove_stock(
+                            db=db,
+                            product_id=itm.product_id,
+                            warehouse_id=itm.warehouse_id,
+                            quantity=itm.quantity,
+                            movement_type=StockMovementType.ADJUSTMENT_OUT,
+                            reference_type="CREDIT_NOTE_CANCEL",
+                            reference_id=cn.id,
+                            reason=f"Annulation Avoir client {cn.reference}",
+                            user_id=user_id,
+                        )
+                    else:
+                        StockService.add_stock(
+                            db=db,
+                            product_id=itm.product_id,
+                            warehouse_id=itm.warehouse_id,
+                            quantity=itm.quantity,
+                            movement_type=StockMovementType.ADJUSTMENT_IN,
+                            reference_type="CREDIT_NOTE_CANCEL",
+                            reference_id=cn.id,
+                            reason=f"Annulation Avoir fournisseur {cn.reference}",
+                            user_id=user_id,
+                        )
 
         cn.status = CreditNoteStatus.CANCELLED
         cn.updated_at = datetime.now(timezone.utc)
@@ -260,7 +311,9 @@ class CreditNoteService:
         cls,
         db: Session,
         search: Optional[str] = None,
+        credit_note_type: Optional[CreditNoteType] = None,
         customer_id: Optional[int] = None,
+        supplier_id: Optional[int] = None,
         invoice_id: Optional[int] = None,
         reason: Optional[object] = None,
         status_filter: Optional[str] = None,
@@ -271,17 +324,25 @@ class CreditNoteService:
         skip: int = 0,
         limit: int = 50,
     ) -> Tuple[List[CreditNote], int]:
+        CustomerPartner = aliased(BusinessPartner)
+        SupplierPartner = aliased(BusinessPartner)
+
         query = (
             db.query(CreditNote)
-            .join(CreditNote.customer)
+            .outerjoin(CustomerPartner, CreditNote.customer_id == CustomerPartner.id)
+            .outerjoin(SupplierPartner, CreditNote.supplier_id == SupplierPartner.id)
             .join(CreditNote.invoice)
             .options(
                 selectinload(CreditNote.items).selectinload(CreditNoteItem.product),
                 selectinload(CreditNote.customer),
+                selectinload(CreditNote.supplier),
                 selectinload(CreditNote.invoice),
                 selectinload(CreditNote.creator),
             )
         )
+
+        if credit_note_type:
+            query = query.filter(CreditNote.credit_note_type == credit_note_type)
 
         if search:
             s = f"%{search.strip()}%"
@@ -289,14 +350,17 @@ class CreditNoteService:
                 or_(
                     CreditNote.reference.ilike(s),
                     Invoice.reference.ilike(s),
-                    BusinessPartner.legal_name.ilike(s),
-                    BusinessPartner.code.ilike(s),
+                    CustomerPartner.legal_name.ilike(s),
+                    SupplierPartner.legal_name.ilike(s),
                     CreditNote.notes.ilike(s),
                 )
             )
 
         if customer_id:
             query = query.filter(CreditNote.customer_id == customer_id)
+
+        if supplier_id:
+            query = query.filter(CreditNote.supplier_id == supplier_id)
 
         if invoice_id:
             query = query.filter(CreditNote.invoice_id == invoice_id)
@@ -324,3 +388,4 @@ class CreditNoteService:
         total = query.count()
         items = query.order_by(CreditNote.credit_note_date.desc(), CreditNote.id.desc()).offset(skip).limit(limit).all()
         return items, total
+

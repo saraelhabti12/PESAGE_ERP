@@ -1,13 +1,21 @@
 import sys
 import os
-import httpx
+from pathlib import Path
 from datetime import datetime, timezone, timedelta
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 BASE_URL = os.environ.get("API_BASE_URL", "http://127.0.0.1:8000/api/v1")
 AUTH_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@example.com")
 AUTH_PASSWORD = os.environ.get("ADMIN_PASSWORD", "CHANGE_THIS_PASSWORD")
 
-session = httpx.Client(timeout=30.0)
+try:
+    from app.main import app
+    from fastapi.testclient import TestClient
+    session = TestClient(app, base_url="http://127.0.0.1:8000")
+except Exception:
+    import httpx
+    session = httpx.Client(timeout=30.0)
 
 def log(msg):
     print(f"[DEMO SEEDER] {msg}")

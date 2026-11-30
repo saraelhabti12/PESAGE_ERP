@@ -2,8 +2,21 @@ from datetime import datetime
 from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.credit_note_model import CreditNoteReason, CreditNoteStatus
+from app.models.credit_note_model import CreditNoteReason, CreditNoteStatus, CreditNoteType
 from app.schemas.sale_schemas import CustomerSummary, ProductSummary, UserSummary
+
+
+# --------------------------------------------------
+# Partner Summary for Supplier/Customer
+# --------------------------------------------------
+class PartnerSummaryForCreditNote(BaseModel):
+    id: int
+    legal_name: str
+    trade_name: Optional[str] = None
+    code: Optional[str] = None
+    partner_type: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 # --------------------------------------------------
@@ -18,7 +31,7 @@ class CreditNoteItemBase(BaseModel):
     unit_price_ht: float = Field(ge=0, description="Prix unitaire HT")
     tax_rate: float = Field(default=20.0, ge=0)
     discount_rate: float = Field(default=0.0, ge=0, le=100)
-    return_to_stock: bool = Field(default=False, description="Réintégrer physiquement en stock")
+    return_to_stock: bool = Field(default=False, description="Réintégrer physiquement en stock (client) ou retourner au fournisseur (achat)")
 
 
 class CreditNoteItemCreate(CreditNoteItemBase):
@@ -59,6 +72,7 @@ class InvoiceSummaryForCreditNote(BaseModel):
     amount_paid: float
     amount_due: float
     status: str
+    invoice_type: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -68,6 +82,7 @@ class InvoiceSummaryForCreditNote(BaseModel):
 # --------------------------------------------------
 class CreditNoteBase(BaseModel):
     invoice_id: int
+    credit_note_type: Optional[CreditNoteType] = None
     credit_note_date: Optional[datetime] = None
     reason: CreditNoteReason = Field(default=CreditNoteReason.RETURN)
     reason_details: Optional[str] = None
@@ -85,8 +100,10 @@ class CreditNoteUpdate(BaseModel):
 class CreditNoteRead(BaseModel):
     id: int
     reference: str
+    credit_note_type: CreditNoteType = CreditNoteType.CUSTOMER
     invoice_id: int
-    customer_id: int
+    customer_id: Optional[int] = None
+    supplier_id: Optional[int] = None
     credit_note_date: datetime
     reason: CreditNoteReason
     reason_details: Optional[str] = None
@@ -100,6 +117,7 @@ class CreditNoteRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     customer: Optional[CustomerSummary] = None
+    supplier: Optional[PartnerSummaryForCreditNote] = None
     invoice: Optional[InvoiceSummaryForCreditNote] = None
     creator: Optional[UserSummary] = None
     items: List[CreditNoteItemRead] = []

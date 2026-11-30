@@ -1,0 +1,219 @@
+[
+  {
+    "module": "Connexion & Auth",
+    "test": "Connexion avec compte administrateur local",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "Vérifier mot de passe dans settings.ADMIN_PASSWORD"
+  },
+  {
+    "module": "Profil Utilisateur",
+    "test": "Consultation profil connecté (/auth/me)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Session & Tokens",
+    "test": "Rafraîchissement du token JWT (/auth/refresh)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Sécurité RBAC (Autorisé)",
+    "test": "Accès du technicien à ses interventions SAV (/maintenance/interventions)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Sécurité RBAC (Refus)",
+    "test": "Refus d'accès pour le technicien sur la gestion des utilisateurs (403)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "Vérifier permission require_permission('users.view')"
+  },
+  {
+    "module": "Référentiels Produits",
+    "test": "Consultation des catégories, types, marques et unités (4 dépôts actifs)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Clients & Référentiel",
+    "test": "Création d'un client entreprise avec ICE, RC et conditions de paiement",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Fournisseurs",
+    "test": "Création d'un fournisseur avec coordonnées complètes",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Catalogue Produits",
+    "test": "Création d'un équipement de pesage avec désignation, prix d'achat, de vente et TVA",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Achats (Commande)",
+    "test": "Création commande fournisseur de 10 unités à 2800 MAD HT",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Stock & Achats",
+    "test": "Vérification stricte : la commande d'achat seule n'augmente PAS le stock",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Achats (Réception GRN)",
+    "test": "Réception physique confirmée en magasin des 10 capteurs (/purchase-receipts)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Stock & Réception",
+    "test": "Vérification stricte : la réception confirmée augmente le stock de +10",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Devis (Quotes)",
+    "test": "Création d'un devis client avec calculs exacts (HT: 18000, TVA: 3600, TTC: 21600 MAD)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Ventes (Commandes)",
+    "test": "Transformation du devis en commande de vente confirmée",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Bons de Livraison (BL)",
+    "test": "Émission du bon de livraison pour les 4 capteurs",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Stock & Livraison",
+    "test": "Vérification anti-doublon : déduction unique du stock (10 -> 6 unités restantes)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Facturation Client",
+    "test": "Génération de la facture client de 21 600 MAD TTC",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Paiements (Partiel)",
+    "test": "Enregistrement paiement partiel 10 000 MAD (Solde restant vérifié: 11 600 MAD)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Paiements (Total)",
+    "test": "Règlement final du solde 11 600 MAD (Facture soldée à 0 MAD, statut PAID)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Avoirs Clients",
+    "test": "Émission d'un avoir de 5 400 MAD TTC avec réintégration physique en stock",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Flotte (Véhicule)",
+    "test": "Création d'un utilitaire de tournée (88112-A-146)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Flotte (Odomètre)",
+    "test": "Enregistrement relevé kilométrique valide (80 000 -> 82 500 km)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Flotte (Anti-Fraude Odomètre)",
+    "test": "Blocage strict d'un kilométrage régressif (422 sans motif de correction)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Flotte (Carburant)",
+    "test": "Enregistrement plein de carburant avec calcul du coût (754 MAD)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Flotte (Visualiseur 360°)",
+    "test": "Streaming des clichés 360° avec en-têtes HTTP Range (206 Partial Content)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Équipements Clients",
+    "test": "Consultation du parc d'équipements de pesage installés (9 équipements)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Interventions SAV",
+    "test": "Consultation des rapports d'intervention et tickets (8 interventions)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Finances & Dépenses",
+    "test": "Agrégation des charges de fonctionnement (Total: 60590.0 MAD)",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Dépenses Récurrentes",
+    "test": "Exécution idempotente du générateur d'échéances sans doublons",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  },
+  {
+    "module": "Documents & Impression A4",
+    "test": "Conformité des métadonnées comptables pour l'édition et l'impression A4",
+    "status": "PASSÉ",
+    "defect": "Aucun",
+    "fix": "N/A"
+  }
+]

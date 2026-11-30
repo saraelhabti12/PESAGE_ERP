@@ -1,3 +1,8 @@
+export enum CreditNoteType {
+  CUSTOMER = 'CUSTOMER',
+  SUPPLIER = 'SUPPLIER',
+}
+
 export enum CreditNoteStatus {
   DRAFT = 'DRAFT',
   VALIDATED = 'VALIDATED',
@@ -40,8 +45,10 @@ export interface CreditNoteItem {
 export interface CreditNote {
   id: number;
   reference: string;
+  credit_note_type: CreditNoteType;
   invoice_id: number;
-  customer_id: number;
+  customer_id?: number | null;
+  supplier_id?: number | null;
   status: CreditNoteStatus;
   credit_note_date: string;
   reason: CreditNoteReason;
@@ -59,12 +66,19 @@ export interface CreditNote {
     code: string;
     legal_name: string;
   } | null;
+  supplier?: {
+    id: number;
+    code?: string;
+    legal_name: string;
+    trade_name?: string;
+  } | null;
   invoice?: {
     id: number;
     reference: string;
     total_ttc: number;
     amount_paid: number;
     amount_due: number;
+    invoice_type?: string;
   } | null;
   creator?: {
     id: number;
@@ -89,6 +103,7 @@ export interface CreditNoteItemCreate {
 
 export interface CreditNoteCreate {
   reference?: string;
+  credit_note_type?: CreditNoteType;
   invoice_id: number;
   reason?: CreditNoteReason;
   reason_details?: string;

@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { getApiErrorMessage } from '@/lib/api';
 import { Lock, Mail, Loader2, ShieldCheck, Sun, Moon } from 'lucide-react';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 export const LoginPage: React.FC = () => {
   const { login, isAuthenticated } = useAuth();
@@ -81,12 +82,8 @@ export const LoginPage: React.FC = () => {
       <div className="w-full max-w-md space-y-6 relative z-10">
         {/* Pesage 2000 Logo Header */}
         <div className="text-center space-y-3">
-          <div className="inline-block p-3 rounded-2xl bg-white shadow-md border border-slate-200 mx-auto transition-transform hover:scale-105">
-            <img
-              src="/branding/pesage-2000-logo.png"
-              alt="Pesage 2000 Logo"
-              className="h-12 w-auto object-contain mx-auto"
-            />
+          <div className="flex justify-center mx-auto">
+            <BrandLogo variant="full" className="h-14 w-auto max-w-full mx-auto" />
           </div>
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-app-text uppercase">

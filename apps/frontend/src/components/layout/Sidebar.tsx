@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { BrandLogo } from './BrandLogo';
 import {
   LayoutDashboard,
   Users,
   ShieldCheck,
+  BadgeCheck,
   Key,
   Package,
   Layers,
@@ -29,6 +31,7 @@ import {
   PanelLeftClose,
   Truck,
   RotateCcw,
+  PackageCheck,
   DollarSign,
   Briefcase,
   BarChart3,
@@ -65,7 +68,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed,
   onToggleCollapse,
 }) => {
-  const { logout, user } = useAuth();
+  const { logout, user, canAccess, can } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -86,17 +89,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (itemPath === '/livraisons' && (currentPath === '/delivery-notes' || currentPath.startsWith('/delivery-notes/'))) return true;
     if (itemPath === '/factures-vente' && (currentPath === '/factures' || currentPath === '/invoices' || currentPath.startsWith('/factures-vente'))) return true;
     if (itemPath === '/factures-achat' && (currentPath === '/factures-fournisseurs' || currentPath.startsWith('/factures-achat'))) return true;
-    if (itemPath === '/avoirs' && (currentPath === '/credit-notes' || currentPath.startsWith('/credit-notes/'))) return true;
+    if (itemPath === '/receptions-fournisseurs' && (currentPath === '/receptions' || currentPath === '/supplier-receipts' || currentPath.startsWith('/receptions-fournisseurs'))) return true;
+    if (itemPath === '/avoirs' && (currentPath === '/avoirs-clients' || currentPath === '/credit-notes' || currentPath.startsWith('/credit-notes/'))) return true;
+    if (itemPath === '/avoirs-fournisseurs' && (currentPath === '/supplier-credit-notes' || currentPath.startsWith('/avoirs-fournisseurs'))) return true;
     if (itemPath === '/depenses' && (currentPath === '/expenses' || currentPath.startsWith('/expenses/'))) return true;
     if (itemPath === '/maintenance' && (currentPath === '/interventions' || currentPath === '/maintenance' || currentPath.startsWith('/maintenance/'))) return true;
     if (itemPath === '/personnel' && (currentPath === '/employees' || currentPath.startsWith('/employees/'))) return true;
     if (itemPath === '/vehicules' && (currentPath === '/vehicles' || currentPath === '/flotte')) return true;
     if (itemPath === '/rapports' && (currentPath === '/reports' || currentPath.startsWith('/reports/'))) return true;
+    if (itemPath === '/planning' && (currentPath === '/agenda' || currentPath === '/calendrier' || currentPath.startsWith('/planning'))) return true;
     if (itemPath === '/profil' && currentPath === '/profile') return true;
     if (itemPath === '/parametres' && currentPath === '/settings') return true;
 
     return false;
   };
+
+  // Planning scope: ADMIN / planning.manage see the global planning, others only their own events (backend-enforced)
+  const hasGlobalPlanning = can(['planning.manage']);
+  const planningLabel = hasGlobalPlanning ? 'Planning Administrateur' : 'Mon Planning';
 
   // Standard Pesage 2000 Navigation Sections
   const navSections: NavSection[] = useMemo(
@@ -110,20 +120,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { name: 'Clients', path: '/clients', icon: Users, isAvailable: true },
           { name: 'Devis', path: '/devis', icon: FileText, isAvailable: true },
           { name: 'Commandes & Ventes', path: '/ventes', icon: ShoppingCart, isAvailable: true },
-          { name: 'Bons de Livraison', path: '/livraisons', icon: Truck, isAvailable: true },
+          { name: 'Bons de Livraison clients', path: '/livraisons', icon: Truck, isAvailable: true },
           { name: 'Factures Vente', path: '/factures-vente', icon: Receipt, isAvailable: true },
           { name: 'Avoirs Clients', path: '/avoirs', icon: RotateCcw, isAvailable: true },
           { name: 'Fournisseurs', path: '/fournisseurs', icon: ShoppingBag, isAvailable: true },
           { name: 'Commandes d’Achat', path: '/achats', icon: ClipboardList, isAvailable: true },
+          { name: 'Bons de Réception / BL Fournisseurs', path: '/receptions-fournisseurs', icon: PackageCheck, isAvailable: true },
           { name: 'Factures Achat', path: '/factures-achat', icon: Receipt, isAvailable: true },
+          { name: 'Avoirs Fournisseurs', path: '/avoirs-fournisseurs', icon: RotateCcw, isAvailable: true },
         ],
       },
       {
         id: 'gestion',
         title: 'GESTION & EXPLOITATION',
-        primaryPath: '/maintenance',
+        primaryPath: '/planning',
         icon: DollarSign,
         items: [
+          { name: planningLabel, path: '/planning', icon: Calendar, isAvailable: true },
           { name: 'Interventions & Maintenance', path: '/maintenance', icon: Wrench, isAvailable: true },
           { name: 'Personnel & RH', path: '/personnel', icon: Briefcase, isAvailable: true },
           { name: 'Véhicules & Flotte', path: '/vehicules', icon: Truck, isAvailable: true },
@@ -168,11 +181,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { name: 'Permissions', path: '/permissions', icon: Key, isAvailable: true },
           { name: 'Mon Profil', path: '/profil', icon: UserIcon, isAvailable: true },
           { name: 'Paramètres Généraux', path: '/parametres', icon: SettingsIcon, isAvailable: true },
+          { name: 'Licence', path: '/licence', icon: BadgeCheck, isAvailable: true },
         ],
       },
     ],
-    []
+    [planningLabel]
   );
+
+  // Permission-aware navigation: keep only the entries the account may open,
+  // drop empty sections, and point collapsed-section shortcuts to an allowed page.
+  const visibleSections: NavSection[] = useMemo(
+    () =>
+      navSections
+        .map((section) => {
+          const items = section.items.filter((item) => canAccess(item.path));
+          const primaryPath =
+            section.primaryPath && canAccess(section.primaryPath) ? section.primaryPath : items[0]?.path;
+          const isAccountOnly = section.id === 'admin' && items.every((item) => item.path === '/profil');
+          return {
+            ...section,
+            title: isAccountOnly ? 'MON COMPTE' : section.title,
+            icon: isAccountOnly ? UserIcon : section.icon,
+            primaryPath,
+            items,
+          };
+        })
+        .filter((section) => section.items.length > 0),
+    [navSections, canAccess]
+  );
+  const canSeePlanning = canAccess('/planning');
 
   // Accordion state persistence
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
@@ -200,7 +237,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Auto-expand parent section when navigating to a child page
   useEffect(() => {
     const path = location.pathname;
-    navSections.forEach((section) => {
+    visibleSections.forEach((section) => {
       const hasActiveChild = section.items.some((item) => isItemActive(item.path, path));
       if (hasActiveChild) {
         setOpenSections((prev) => ({
@@ -209,7 +246,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }));
       }
     });
-  }, [location.pathname, navSections]);
+  }, [location.pathname, visibleSections]);
 
   const handleNavClick = () => {
     if (onCloseMobile) onCloseMobile();
@@ -237,6 +274,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const isDashboardActive = isItemActive('/dashboard', location.pathname);
+  const isPlanningActive = isItemActive('/planning', location.pathname);
 
   return (
     <aside
@@ -244,48 +282,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
         isCollapsed ? 'w-20' : 'w-72'
       } ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
     >
-      {/* 1. Official Pesage 2000 Logo & Toggle Header */}
-      <div className="p-3.5 border-b border-app-border bg-app-surface-subtle flex items-center justify-between shrink-0">
+      {/* 1. Official Pesage 2000 Logo & Toggle Header (transparent, theme-aware logo) */}
+      <div
+        className={`h-16 border-b border-app-border flex items-center shrink-0 ${
+          isCollapsed ? 'justify-center px-2' : 'justify-between px-4 gap-2'
+        }`}
+      >
         {!isCollapsed ? (
-          <div className="flex items-center space-x-3 min-w-0">
-            <div className="p-1.5 rounded-xl bg-white shadow-xs border border-slate-200/80 flex items-center justify-center shrink-0">
-              <img
-                src="/branding/pesage-2000-logo.png"
-                alt="Pesage 2000"
-                className="h-7 w-auto object-contain max-w-[120px]"
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className="font-bold text-xs text-app-text block tracking-tight truncate">
-                PESAGE 2000
-              </span>
-              <span className="text-[10px] text-pesage-orange font-semibold uppercase tracking-wider block truncate">
-                Gestion Commerciale
-              </span>
-            </div>
-          </div>
+          <NavLink
+            to="/dashboard"
+            onClick={handleNavClick}
+            className="flex items-center min-w-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-pesage-orange/50"
+            title="Pesage 2000 — Tableau de bord"
+          >
+            <BrandLogo variant="full" className="h-8 w-auto max-w-[190px]" />
+          </NavLink>
         ) : (
-          <div className="w-full flex justify-center">
-            <button
-              onClick={onToggleCollapse}
-              className="p-1.5 rounded-xl bg-white shadow-xs border border-slate-200/80 hover:border-pesage-orange/50 transition-all flex items-center justify-center shrink-0 group cursor-pointer"
-              title="Pesage 2000 ERP - Déplier le menu"
-            >
-              <img
-                src="/branding/pesage-2000-logo.png"
-                alt="Pesage 2000"
-                className="h-6 w-6 object-contain group-hover:scale-105 transition-transform"
-              />
-            </button>
-          </div>
+          <button
+            onClick={onToggleCollapse}
+            className="w-12 h-12 rounded-xl flex items-center justify-center hover:bg-app-surface-hover transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-pesage-orange/50"
+            title="Pesage 2000 ERP - Déplier le menu"
+            aria-label="Déplier le menu"
+          >
+            <BrandLogo variant="symbol" className="h-9 w-9" />
+          </button>
         )}
 
         {/* Desktop Collapse Button */}
         {!isCollapsed && (
           <button
             onClick={onToggleCollapse}
-            className="hidden lg:flex p-1.5 rounded-lg text-app-text-muted hover:text-app-text hover:bg-app-surface-hover transition-colors cursor-pointer"
+            className="hidden lg:flex p-1.5 rounded-lg text-app-text-muted hover:text-app-text hover:bg-app-surface-hover transition-colors cursor-pointer shrink-0"
             title="Replier le menu"
+            aria-label="Replier le menu"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
@@ -323,8 +352,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </NavLink>
         )}
 
+        {/* Top-Level: PLANNING (only when the account has a planning permission) */}
+        {!canSeePlanning ? null : !isCollapsed ? (
+          <NavLink
+            to="/planning"
+            onClick={handleNavClick}
+            className={`flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+              isPlanningActive
+                ? 'bg-pesage-blue text-white shadow-xs'
+                : 'text-app-text-secondary hover:text-app-text hover:bg-app-surface-hover'
+            }`}
+          >
+            <Calendar className="w-4 h-4 shrink-0 text-pesage-orange" />
+            <span className="truncate">PLANNING & ÉCHÉANCES</span>
+          </NavLink>
+        ) : (
+          <NavLink
+            to="/planning"
+            onClick={handleNavClick}
+            title="Planning & Échéances"
+            className={`w-full py-2.5 rounded-xl flex flex-col items-center justify-center transition-all ${
+              isPlanningActive
+                ? 'bg-pesage-blue text-white shadow-xs'
+                : 'text-app-text-muted hover:text-app-text hover:bg-app-surface-hover'
+            }`}
+          >
+            <Calendar className="w-5 h-5 text-pesage-orange" />
+          </NavLink>
+        )}
+
         {/* Accordion Sections */}
-        {navSections.map((section) => {
+        {visibleSections.map((section) => {
           const SectionIcon = section.icon;
           const isSectionOpen = openSections[section.id] ?? false;
           const isSectionActive = section.items.some((item) => isItemActive(item.path, location.pathname));

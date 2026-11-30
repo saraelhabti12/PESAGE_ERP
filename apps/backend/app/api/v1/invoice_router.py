@@ -8,6 +8,7 @@ from app.models.invoice_model import InvoiceType
 from app.models.user_model import User
 from app.schemas.invoice_schemas import (
     InvoiceCreate,
+    InvoiceFromInterventionCreate,
     InvoiceFromPurchaseCreate,
     InvoiceFromSaleCreate,
     InvoiceRead,
@@ -15,6 +16,7 @@ from app.schemas.invoice_schemas import (
 )
 from app.schemas.sale_schemas import SaleRead
 from app.schemas.purchase_schemas import PurchaseOrderRead
+from app.schemas.maintenance_schemas import InterventionResponse
 from app.security.deps import get_current_user, require_permission
 from app.services.invoice_services import InvoiceService
 
@@ -115,6 +117,21 @@ def create_invoice_from_purchase(
 
 
 @router.post(
+    "/from-intervention",
+    response_model=InvoiceRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_permission("invoices.create"))],
+)
+def create_invoice_from_intervention(
+    data: InvoiceFromInterventionCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Generates a customer invoice directly from a completed SAV intervention."""
+    return InvoiceService.create_invoice_from_intervention(db=db, data=data, user_id=current_user.id)
+
+
+@router.post(
     "/check-overdue",
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permission("invoices.view"))],
@@ -153,6 +170,20 @@ def get_invoiceable_purchases(
 ):
     """Retrieves all approved/received purchase orders eligible for invoice creation."""
     return InvoiceService.get_invoiceable_purchases(db=db)
+
+
+@router.get(
+    "/candidates/interventions",
+    response_model=List[InterventionResponse],
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_permission("invoices.create"))],
+)
+def get_invoiceable_interventions(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("invoices.create")),
+):
+    """Retrieves all completed/closed interventions eligible for invoice creation."""
+    return InvoiceService.get_invoiceable_interventions(db=db)
 
 
 @router.get(

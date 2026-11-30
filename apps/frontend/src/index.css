@@ -20,13 +20,16 @@
   --app-sidebar-bg: #FFFFFF;         /* Pure White Sidebar */
   --app-topbar-bg: #FFFFFF;          /* Pure White Topbar */
   --app-surface: #FFFFFF;            /* Pure White Elevated Cards */
+  --app-card: #FFFFFF;
   --app-surface-hover: #F8FAFC;      /* Soft Slate Hover */
+  --app-card-hover: #F8FAFC;
   --app-surface-subtle: #F1F5F9;     /* Light Container Sub-surface */
   --app-border: #E2E8F0;             /* Ultra-delicate Soft 1px Border */
   --app-border-strong: #CBD5E1;      /* Subtle Border */
 
   --app-text: #0F172A;                /* Slate 900 Text */
-  --app-text-secondary: #475569;      /* Slate 600 Secondary Text */
+  --app-text-primary: #0F172A;
+  --app-text-secondary: #334155;      /* Slate 700 Secondary Text */
   --app-text-muted: #64748B;          /* Slate 500 Muted Text */
 
   --app-primary: #001BB7;             /* Logo Royal Blue Primary */
@@ -41,12 +44,15 @@
   --app-sidebar-bg: #1E293B;         /* Slate 800 Sidebar */
   --app-topbar-bg: #1E293B;          /* Slate 800 Topbar */
   --app-surface: #1E293B;            /* Slate 800 Surface Cards */
+  --app-card: #1E293B;
   --app-surface-hover: #334155;      /* Slate 700 Surface Hover */
+  --app-card-hover: #334155;
   --app-surface-subtle: #0F172A;     /* Slate 900 Sub-container */
   --app-border: #334155;             /* Subtle Slate 700 Border */
   --app-border-strong: #475569;      /* Slate 600 Border */
 
   --app-text: #F8FAFC;                /* Slate 50 Soft White Text */
+  --app-text-primary: #F8FAFC;
   --app-text-secondary: #CBD5E1;      /* Slate 300 Subtext */
   --app-text-muted: #94A3B8;          /* Slate 400 Muted Text */
 
@@ -64,6 +70,11 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  select option {
+    background-color: var(--app-surface);
+    color: var(--app-text);
   }
 
   ::selection {
@@ -120,6 +131,11 @@
 
   .btn-outline {
     @apply btn-base bg-transparent border border-[#001BB7] dark:border-blue-500 text-[#001BB7] dark:text-blue-400 hover:bg-[#001BB7]/10 dark:hover:bg-blue-500/10 focus:ring-[#001BB7];
+  }
+
+  /* GLOBAL FORM INPUT DESIGN SYSTEM (PESAGE 2000) */
+  .input-field {
+    @apply w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs focus:ring-2 focus:ring-[#001BB7] dark:focus:ring-blue-500 focus:border-[#001BB7] dark:focus:border-blue-500 outline-none transition-all disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-sm;
   }
 }
 
@@ -242,3 +258,10 @@
 }
 
 
+
+/* Dark mode readability (UI/UX improvements): the corporate royal blue (#001BB7) used as a
+   TEXT colour is not readable on the dark slate surfaces. In dark mode only, render
+   `text-pesage-blue` text in a lighter tint of the same brand blue. Backgrounds/borders unchanged. */
+.dark .text-pesage-blue {
+  color: #8DA2FF;
+}

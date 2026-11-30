@@ -31,6 +31,8 @@ from app.api.v1.vehicle_router import router as vehicle_router
 from app.api.v1.warehouse_router import router as warehouse_router
 from app.api.v1.notification_router import router as notification_router
 from app.api.v1.maintenance_router import router as maintenance_router
+from app.api.v1.planning_router import router as planning_router
+from app.api.v1.licensing_router import router as licensing_router
 
 api_router = APIRouter()
 
@@ -65,4 +67,6 @@ api_router.include_router(warehouse_router)
 api_router.include_router(stock_router)
 api_router.include_router(inventory_router)
 api_router.include_router(attachment_router)
+api_router.include_router(planning_router)
+api_router.include_router(licensing_router)
 

@@ -18,6 +18,7 @@ import {
   SupplierInvoiceDocument,
 } from '@/components/common/DocumentPrintTemplate';
 import { DocumentPreviewModal } from '@/components/common/DocumentPreviewModal';
+import { PaymentReceiptPrintButton } from '@/components/print/PrintLaunchers';
 
 import {
   ArrowLeft,
@@ -420,7 +421,7 @@ export const InvoiceDetailPage: React.FC = () => {
                 <th className="p-3">Mode</th>
                 <th className="p-3">Transaction / Réf.</th>
                 <th className="p-3 text-right">Montant</th>
-                <th className="p-3 text-center w-12"></th>
+                <th className="p-3 text-center w-20"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-app-border">
@@ -433,7 +434,13 @@ export const InvoiceDetailPage: React.FC = () => {
                   <td className="p-3 text-right font-bold text-emerald-600 font-mono">
                     {formatCurrency(p.amount)}
                   </td>
-                  <td className="p-3 text-center">
+                  <td className="p-3 text-center whitespace-nowrap">
+                    <PaymentReceiptPrintButton
+                      payment={p}
+                      variant={invoice.invoice_type === 'SUPPLIER' ? 'supplier' : 'customer'}
+                      partner={invoice.invoice_type === 'SUPPLIER' ? invoice.supplier : invoice.customer}
+                      invoiceReference={invoice.reference}
+                    />
                     <button
                       onClick={() => handleDeletePayment(p.id)}
                       className="p-1 rounded text-app-text-muted hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"

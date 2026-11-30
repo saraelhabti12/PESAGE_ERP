@@ -106,8 +106,8 @@ export const RolesPage: React.FC = () => {
     {
       header: 'Rôle',
       accessor: (r) => (
-        <span className="inline-flex items-center space-x-1.5 font-bold text-slate-100">
-          <ShieldCheck className="w-4 h-4 text-brand-400" />
+        <span className="inline-flex items-center space-x-1.5 font-bold text-slate-900 dark:text-slate-100">
+          <ShieldCheck className="w-4 h-4 text-pesage-blue dark:text-pesage-blue-light" />
           <span>{r.name}</span>
         </span>
       ),
@@ -115,7 +115,7 @@ export const RolesPage: React.FC = () => {
     },
     {
       header: 'Description',
-      accessor: (r) => <span className="text-slate-400">{r.description || '-'}</span>,
+      accessor: (r) => <span className="text-slate-600 dark:text-slate-400">{r.description || '-'}</span>,
     },
     {
       header: 'Permissions attribuées',
@@ -124,12 +124,12 @@ export const RolesPage: React.FC = () => {
           {r.permissions?.map((p) => (
             <span
               key={p.id}
-              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-mono"
+              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[10px] font-mono"
             >
-              <Key className="w-2.5 h-2.5 text-cyan-400" />
+              <Key className="w-2.5 h-2.5 text-cyan-600 dark:text-cyan-400" />
               <span>{p.code}</span>
             </span>
-          )) || <span className="text-slate-500">-</span>}
+          )) || <span className="text-slate-500 dark:text-slate-400">-</span>}
         </div>
       ),
     },
@@ -168,7 +168,7 @@ export const RolesPage: React.FC = () => {
             {canManage && (
               <button
                 onClick={() => openEditModal(r)}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
                 title="Modifier le rôle"
               >
                 <Edit2 className="w-3.5 h-3.5" />
@@ -207,7 +207,7 @@ export const RolesPage: React.FC = () => {
         }
       >
         {modalError && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
             {modalError}
           </div>
         )}
@@ -254,7 +254,7 @@ export const RolesPage: React.FC = () => {
                         });
                       }
                     }}
-                    className="rounded bg-slate-900 border-slate-800 text-brand-600 focus:ring-0 cursor-pointer"
+                    className="rounded border-app-border text-pesage-blue focus:ring-pesage-blue cursor-pointer"
                   />
                   <span>{perm.code}</span>
                 </label>
@@ -294,7 +294,7 @@ export const RolesPage: React.FC = () => {
           }
         >
           {modalError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
               {modalError}
             </div>
           )}
@@ -315,7 +315,7 @@ export const RolesPage: React.FC = () => {
                 rows={2}
                 value={editFormData.description}
                 onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
-                className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 text-xs focus:outline-none focus:border-brand-500"
+                className="w-full px-3.5 py-2 bg-app-surface border border-app-border rounded-xl text-app-text text-xs focus:outline-none focus:border-pesage-blue"
               />
             </FormField>
 
@@ -342,7 +342,7 @@ export const RolesPage: React.FC = () => {
                           });
                         }
                       }}
-                      className="rounded bg-slate-900 border-slate-800 text-brand-600 focus:ring-0 cursor-pointer"
+                      className="rounded border-app-border text-pesage-blue focus:ring-pesage-blue cursor-pointer"
                     />
                     <span>{perm.code}</span>
                   </label>

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.db.database import get_db
 from app.models.user_model import User
 from app.schemas.brand_schemas import BrandCreate, BrandResponse, BrandUpdate
-from app.security.deps import require_permission
+from app.security.deps import get_current_user, require_permission
 from app.services.catalog_services import CatalogService
 
 router = APIRouter(prefix="/brands", tags=["brands"])
@@ -14,11 +14,11 @@ router = APIRouter(prefix="/brands", tags=["brands"])
 @router.get("", response_model=List[BrandResponse])
 def get_brands(
     page: int = Query(1, ge=1),
-    size: int = Query(50, ge=1, le=100),
+    size: int = Query(100, ge=1, le=500),
     search: Optional[str] = Query(None),
     is_active: Optional[bool] = Query(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permission("brands.view")),
+    current_user: User = Depends(get_current_user),
 ):
     items, _ = CatalogService.get_brands(db, page=page, size=size, search=search, is_active=is_active)
     return items
@@ -28,7 +28,7 @@ def get_brands(
 def get_brand(
     brand_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_permission("brands.view")),
+    current_user: User = Depends(get_current_user),
 ):
     return CatalogService.get_brand_by_id(db, brand_id)
 

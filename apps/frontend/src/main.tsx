@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
+import { LicenseProvider } from '@/context/LicenseContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { NotificationProvider } from '@/context/NotificationContext';
 import { AppRoutes } from '@/routes/AppRoutes';
@@ -13,7 +14,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <ThemeProvider>
         <NotificationProvider>
           <AuthProvider>
-            <AppRoutes />
+            <LicenseProvider>
+              <AppRoutes />
+            </LicenseProvider>
           </AuthProvider>
         </NotificationProvider>
       </ThemeProvider>

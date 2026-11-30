@@ -14,6 +14,7 @@ import {
   PartnerSummaryResponse,
 } from '@/types/partner';
 import { AttachmentsSection } from '@/components/common/AttachmentsSection';
+import { AccountStatementPrintButton, PaymentReceiptPrintButton } from '@/components/print/PrintLaunchers';
 import { Modal } from '@/components/ui/Modal';
 import { FormField } from '@/components/ui/FormField';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -146,6 +147,9 @@ export const PartnerDetailPage: React.FC = () => {
   const userPerms = user?.roles?.flatMap((r) => r.permissions?.map((p) => p.code) || []) || [];
   const canUpdate = roleNames.includes('ADMIN') || userPerms.includes('partners.update');
   const canDelete = roleNames.includes('ADMIN') || userPerms.includes('partners.delete');
+  // Relevé de compte : uniquement avec les droits de consultation déjà requis par les endpoints utilisés.
+  const canPrintStatement =
+    roleNames.includes('ADMIN') || (userPerms.includes('invoices.view') && userPerms.includes('payments.view'));
   const canManageContacts = roleNames.includes('ADMIN') || userPerms.includes('contacts.create');
   const canManageAddresses = roleNames.includes('ADMIN') || userPerms.includes('addresses.create');
 
@@ -525,6 +529,9 @@ export const PartnerDetailPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-center">
+            {canPrintStatement && partner.partner_type !== 'SUPPLIER' && (
+              <AccountStatementPrintButton customer={partner} />
+            )}
             {canUpdate && (
               <button
                 onClick={handleOpenEditPartner}
@@ -1554,6 +1561,7 @@ export const PartnerDetailPage: React.FC = () => {
                     <th className="px-4 py-3 text-left font-semibold">Mode</th>
                     <th className="px-4 py-3 text-left font-semibold">Facture Source</th>
                     <th className="px-4 py-3 text-left font-semibold">Statut</th>
+                    <th className="px-4 py-3 text-right font-semibold">Reçu</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-app-border bg-app-surface">
@@ -1568,6 +1576,9 @@ export const PartnerDetailPage: React.FC = () => {
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           {p.status || 'VALIDE'}
                         </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <PaymentReceiptPrintButton payment={p} variant="customer" partner={partner} />
                       </td>
                     </tr>
                   ))}
@@ -1873,6 +1884,7 @@ export const PartnerDetailPage: React.FC = () => {
                     <th className="px-4 py-3 text-right font-semibold">Montant</th>
                     <th className="px-4 py-3 text-left font-semibold">Mode de Paiement</th>
                     <th className="px-4 py-3 text-left font-semibold">Statut</th>
+                    <th className="px-4 py-3 text-right font-semibold">Reçu</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-app-border bg-app-surface">
@@ -1886,6 +1898,9 @@ export const PartnerDetailPage: React.FC = () => {
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           {p.status || 'VALIDE'}
                         </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <PaymentReceiptPrintButton payment={p} variant="supplier" partner={partner} />
                       </td>
                     </tr>
                   ))}

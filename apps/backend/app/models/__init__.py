@@ -15,9 +15,16 @@ from app.models.sale_model import Sale, SaleItem, SaleStatus
 from app.models.quote_model import Quote, QuoteItem, QuoteStatus
 from app.models.delivery_note_model import DeliveryNote, DeliveryNoteItem, DeliveryNoteStatus
 from app.models.invoice_model import Invoice, InvoiceItem, InvoiceStatus, InvoiceType
-from app.models.credit_note_model import CreditNote, CreditNoteItem, CreditNoteReason, CreditNoteStatus
+from app.models.credit_note_model import CreditNote, CreditNoteItem, CreditNoteReason, CreditNoteStatus, CreditNoteType
 from app.models.employee_model import Employee
-from app.models.vehicle_model import Vehicle, VehicleMaintenance, FuelLog, FuelType, VehicleStatus, MaintenanceType
+from app.models.vehicle_model import (
+    Vehicle, VehicleMaintenance, FuelLog, FuelType, VehicleStatus, MaintenanceType,
+    OdometerReading, OdometerSource,
+    VehicleMaintenanceCatalog, VehicleMaintenancePlan,
+    VehicleMaintenanceOperation, VehicleMaintenancePart,
+    OperationStatus, MaintenanceAlertStatus,
+    VehicleMedia, VehicleMediaType,
+)
 from app.models.expense_model import ExpenseCategory, RecurringExpense, Expense, RecurringExpenseFrequency, ExpenseStatus
 from app.models.audit_log_model import AuditLog
 from app.models.payment_model import Payment
@@ -38,6 +45,8 @@ from app.models.maintenance_model import (
     Equipment,
     EquipmentType,
     EquipmentStatus,
+    InstrumentCategory,
+    AccuracyClass,
     Intervention,
     InterventionType,
     InterventionPriority,
@@ -45,8 +54,30 @@ from app.models.maintenance_model import (
     InterventionTask,
     TaskStatus,
     InterventionPart,
+    InterventionRequest,
+    MaintenanceContract,
+    RequestOrigin,
+    RequestStatus,
+    CommercialCoverage,
+    AdministrativeStatus,
+    ExecutionStatus,
+    TechnicalResult,
+    ReportStatus,
+    FinancialStatus,
+    CommissioningDecision,
+    MetrologicalConformity,
+    ContractType,
+    ContractStatus,
 )
 from app.models.attachment_model import Attachment
+from app.models.licensing_state_model import erp_licensing_state  # noqa: F401  (licensing R2)
+from app.models.planning_model import (
+    PlanningCategory,
+    PlanningEvent,
+    PlanningPriority,
+    PlanningRule,
+    PlanningStatus,
+)
 
 __all__ = [
     "Permission",
@@ -93,6 +124,16 @@ __all__ = [
     "FuelType",
     "VehicleStatus",
     "MaintenanceType",
+    "OdometerReading",
+    "OdometerSource",
+    "VehicleMaintenanceCatalog",
+    "VehicleMaintenancePlan",
+    "VehicleMaintenanceOperation",
+    "VehicleMaintenancePart",
+    "OperationStatus",
+    "MaintenanceAlertStatus",
+    "VehicleMedia",
+    "VehicleMediaType",
     "ExpenseCategory",
     "RecurringExpense",
     "Expense",
@@ -113,6 +154,8 @@ __all__ = [
     "Equipment",
     "EquipmentType",
     "EquipmentStatus",
+    "InstrumentCategory",
+    "AccuracyClass",
     "Intervention",
     "InterventionType",
     "InterventionPriority",
@@ -120,7 +163,26 @@ __all__ = [
     "InterventionTask",
     "TaskStatus",
     "InterventionPart",
+    "InterventionRequest",
+    "MaintenanceContract",
+    "RequestOrigin",
+    "RequestStatus",
+    "CommercialCoverage",
+    "AdministrativeStatus",
+    "ExecutionStatus",
+    "TechnicalResult",
+    "ReportStatus",
+    "FinancialStatus",
+    "CommissioningDecision",
+    "MetrologicalConformity",
+    "ContractType",
+    "ContractStatus",
     "Attachment",
+    "PlanningCategory",
+    "PlanningEvent",
+    "PlanningPriority",
+    "PlanningRule",
+    "PlanningStatus",
 ]
 
 

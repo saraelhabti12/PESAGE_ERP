@@ -1,16 +1,30 @@
+import os
 import sys
 from pathlib import Path
 
 # Add app parent directory to sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+# Enforce isolated test database for all pytest runs to guarantee production/client DB safety
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", "postgresql://erp_user:erp_password@localhost:5432/erp_test_db")
+
+# PESAGE Licensing R2: this legacy suite exercises the business modules with licensing enforcement OFF.
+# Licensing itself is covered by tests/test_licensing_*.py. To run this whole suite WITH enforcement ON
+# (a valid license must already be installed in the test database), set ERP_TESTS_WITH_LICENSING=1.
+if os.getenv("ERP_TESTS_WITH_LICENSING") != "1":
+    os.environ["LICENSING_ENABLED"] = "false"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from app.main import app
-from app.db.database import SessionLocal
-from app.core.bootstrap import bootstrap_system
 from app.core.config import settings
+from app.db.database import SessionLocal, engine
+from app.main import app
+from app.core.bootstrap import bootstrap_system
+
+# Strict Safety Assertion: Tests must NEVER run against production or non-test databases
+assert "test" in str(engine.url).lower(), f"CRITICAL DATA SAFETY ERROR: Tests must run against an isolated test database, but detected: {engine.url}"
+
 
 
 @pytest.fixture(autouse=True)
@@ -18,6 +32,9 @@ def db_clean_and_bootstrap():
     """Ensure clean test environment before each test while keeping system roles and Admin."""
     db = SessionLocal()
     try:
+        # Delete planning events
+        db.execute(text("DELETE FROM planning_events;"))
+
         # Delete notification data and audit logs
         db.execute(text("DELETE FROM notifications;"))
         db.execute(text("DELETE FROM audit_logs;"))
@@ -26,11 +43,21 @@ def db_clean_and_bootstrap():
         db.execute(text("DELETE FROM intervention_tasks;"))
         db.execute(text("DELETE FROM intervention_parts;"))
         db.execute(text("DELETE FROM interventions;"))
+        db.execute(text("DELETE FROM intervention_requests;"))
+        db.execute(text("DELETE FROM contract_equipments;"))
+        db.execute(text("DELETE FROM maintenance_contracts;"))
         db.execute(text("DELETE FROM equipments;"))
 
         # Delete new finalization modules data
         db.execute(text("DELETE FROM credit_note_items;"))
         db.execute(text("DELETE FROM credit_notes;"))
+
+        # Delete new fleet maintenance data (order matters for FK constraints)
+        db.execute(text("DELETE FROM vehicle_maintenance_parts;"))
+        db.execute(text("DELETE FROM vehicle_maintenance_operations;"))
+        db.execute(text("DELETE FROM vehicle_maintenance_plans;"))
+        db.execute(text("DELETE FROM vehicle_maintenance_catalog;"))
+        db.execute(text("DELETE FROM odometer_readings;"))
         db.execute(text("DELETE FROM fuel_logs;"))
         db.execute(text("DELETE FROM vehicle_maintenances;"))
         db.execute(text("DELETE FROM vehicles;"))
@@ -100,3 +127,24 @@ def db_clean_and_bootstrap():
 def client():
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def db_session():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+@pytest.fixture
+def admin_token_headers(client: TestClient):
+    res = client.post(
+        "/api/v1/auth/login",
+        json={"email": settings.ADMIN_EMAIL, "password": settings.ADMIN_PASSWORD},
+    )
+    assert res.status_code == 200, f"Admin login failed: {res.text}"
+    token = res.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+

@@ -37,8 +37,8 @@ export const PermissionsPage: React.FC = () => {
     {
       header: 'Code de la permission',
       accessor: (p) => (
-        <span className="font-mono text-brand-400 font-bold flex items-center space-x-1.5">
-          <Key className="w-3.5 h-3.5 text-brand-500" />
+        <span className="font-mono text-pesage-blue dark:text-pesage-blue-light font-bold flex items-center space-x-1.5">
+          <Key className="w-3.5 h-3.5 text-pesage-blue dark:text-pesage-blue-light" />
           <span>{p.code}</span>
         </span>
       ),
@@ -47,7 +47,7 @@ export const PermissionsPage: React.FC = () => {
     {
       header: 'Module',
       accessor: (p) => (
-        <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+        <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/20">
           <Layers className="w-3 h-3" />
           <span>{p.module}</span>
         </span>
@@ -56,12 +56,12 @@ export const PermissionsPage: React.FC = () => {
     },
     {
       header: 'Action',
-      accessor: (p) => <span className="font-mono text-cyan-400 text-xs">{p.action}</span>,
+      accessor: (p) => <span className="font-mono text-cyan-700 dark:text-cyan-400 text-xs font-semibold">{p.action}</span>,
       width: '120px',
     },
     {
       header: 'Description',
-      accessor: (p) => <span className="text-slate-400">{p.description || '-'}</span>,
+      accessor: (p) => <span className="text-slate-600 dark:text-slate-400">{p.description || '-'}</span>,
     },
   ];
 

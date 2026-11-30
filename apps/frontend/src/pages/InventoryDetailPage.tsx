@@ -11,7 +11,10 @@ import {
   Check,
   Warehouse as WarehouseIcon,
   FileSpreadsheet,
+  Printer,
 } from 'lucide-react';
+import { DocumentPreviewModal } from '@/components/common/DocumentPreviewModal';
+import { InventorySheetDocument } from '@/components/print/AdditionalPrintDocuments';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { InventorySession, InventoryItem } from '../types/inventory';
@@ -30,6 +33,7 @@ export const InventoryDetailPage: React.FC = () => {
   const [isSavingCounts, setIsSavingCounts] = useState<boolean>(false);
   const [isValidating, setIsValidating] = useState<boolean>(false);
   const [isCancelling, setIsCancelling] = useState<boolean>(false);
+  const [isPrintOpen, setIsPrintOpen] = useState<boolean>(false);
 
   const fetchSession = async () => {
     if (!id) return;
@@ -208,6 +212,14 @@ export const InventoryDetailPage: React.FC = () => {
 
         {/* Header Action Buttons */}
         <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={() => setIsPrintOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-xl transition-colors border border-slate-200"
+            title="Imprimer la fiche d'inventaire"
+          >
+            <Printer className="w-4 h-4" />
+            Fiche d'inventaire
+          </button>
           {session.status === 'DRAFT' && (
             <button
               onClick={handleStartSession}
@@ -251,6 +263,16 @@ export const InventoryDetailPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Aperçu A4 & impression : Fiche d'inventaire (lecture seule) */}
+      <DocumentPreviewModal
+        isOpen={isPrintOpen}
+        onClose={() => setIsPrintOpen(false)}
+        title="Aperçu Fiche d'Inventaire"
+        documentRef={session.reference}
+      >
+        <InventorySheetDocument session={session} />
+      </DocumentPreviewModal>
 
       {/* Success Alert */}
       {successMessage && (

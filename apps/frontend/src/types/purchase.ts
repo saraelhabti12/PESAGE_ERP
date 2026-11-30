@@ -69,6 +69,7 @@ export interface PurchaseReceipt {
     last_name?: string;
   };
   warehouse?: Warehouse;
+  purchase_order?: PurchaseOrder;
   items: PurchaseReceiptItem[];
 }
 

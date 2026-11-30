@@ -18,6 +18,8 @@ import app.models.sale_model  # noqa: F401
 import app.models.delivery_note_model  # noqa: F401
 import app.models.invoice_model  # noqa: F401
 import app.models.payment_model  # noqa: F401
+import app.models.planning_model  # noqa: F401
+from app.models.planning_model import PlanningRule, PlanningCategory, PlanningPriority
 from app.security.passwords import hash_password
 
 INITIAL_PERMISSIONS = [
@@ -165,10 +167,30 @@ INITIAL_PERMISSIONS = [
     {"module": "vehicles", "action": "create", "code": "vehicles.create", "description": "Create vehicles & records"},
     {"module": "vehicles", "action": "update", "code": "vehicles.update", "description": "Update vehicles & records"},
     {"module": "vehicles", "action": "delete", "code": "vehicles.delete", "description": "Delete vehicles & records"},
+    # SAV & Interventions
+    {"module": "interventions", "action": "view", "code": "interventions.view", "description": "View SAV interventions & work orders"},
+    {"module": "interventions", "action": "create", "code": "interventions.create", "description": "Create SAV requests & work orders"},
+    {"module": "interventions", "action": "update", "code": "interventions.update", "description": "Update SAV interventions"},
+    {"module": "interventions", "action": "plan", "code": "interventions.plan", "description": "Plan & assign technicians & fleet vehicles"},
+    {"module": "interventions", "action": "execute", "code": "interventions.execute", "description": "Execute intervention & enter metrological data"},
+    {"module": "interventions", "action": "validate", "code": "interventions.validate", "description": "Validate technical reports"},
+    {"module": "interventions", "action": "close", "code": "interventions.close", "description": "Close interventions administrative & financial"},
+    # Equipments (Client Weighing Instruments)
+    {"module": "equipments", "action": "view", "code": "equipments.view", "description": "View client weighing instruments"},
+    {"module": "equipments", "action": "create", "code": "equipments.create", "description": "Create client instruments"},
+    {"module": "equipments", "action": "update", "code": "equipments.update", "description": "Update client instruments"},
+    {"module": "equipments", "action": "delete", "code": "equipments.delete", "description": "Delete client instruments"},
+    # Maintenance Contracts
+    {"module": "maintenance_contracts", "action": "view", "code": "maintenance_contracts.view", "description": "View maintenance contracts"},
+    {"module": "maintenance_contracts", "action": "manage", "code": "maintenance_contracts.manage", "description": "Manage maintenance contracts & schedules"},
+    # Planning
+    {"module": "planning", "action": "view", "code": "planning.view", "description": "View administrator planning & calendar"},
+    {"module": "planning", "action": "manage", "code": "planning.manage", "description": "Manage planning events and auto-sync rules"},
 ]
 
 INITIAL_ROLES = [
     {"name": "ADMIN", "description": "Full system administrator access"},
+    {"name": "COMMERCIAL", "description": "Commercial, quotes, sales and customer relations"},
     {"name": "COMPTABLE", "description": "Accounting and billing access"},
     {"name": "MAGASINIER", "description": "Warehouse and stock management access"},
     {"name": "TECHNICIEN", "description": "Technical support and interventions access"},
@@ -216,28 +238,72 @@ def bootstrap_system(db: Session = None) -> None:
         admin_role = role_map["ADMIN"]
         admin_role.permissions = list(perm_map.values())
 
+        commercial_role = role_map.get("COMMERCIAL")
+        if commercial_role:
+            commercial_perms = [
+                p for code, p in perm_map.items()
+                if (
+                    p.module in ("quotes", "sales", "partners", "customers", "contacts", "addresses")
+                    or code in (
+                        "delivery_notes.view", "invoices.view", "products.view",
+                        "categories.view", "brands.view", "units.view", "stock.view",
+                        "dashboard.view", "interventions.view"
+                    )
+                )
+            ]
+            commercial_role.permissions = list({p.id: p for p in commercial_perms}.values())
+
         comptable_role = role_map["COMPTABLE"]
         comptable_perms = [
             p for code, p in perm_map.items()
-            if p.module in ("quotes", "sales", "delivery_notes", "invoices", "payments", "purchases", "purchase_receipts", "partners", "customers", "suppliers", "contacts", "addresses", "expenses", "dashboard", "audit")
+            if (
+                p.module in ("invoices", "payments", "expenses", "dashboard", "audit", "partners", "customers", "suppliers", "contacts", "addresses", "maintenance_contracts")
+                or code in (
+                    "quotes.view", "sales.view", "delivery_notes.view",
+                    "purchases.view", "purchase_receipts.view", "interventions.view", "equipments.view"
+                )
+            )
+            and code not in (
+                "purchases.approve", "purchases.create", "purchases.delete", "purchases.update",
+                "purchase_receipts.create", "purchase_receipts.confirm", "purchase_receipts.update"
+            )
         ]
-        comptable_role.permissions = list({p.id: p for p in (comptable_role.permissions + comptable_perms)}.values())
+        comptable_role.permissions = list({p.id: p for p in comptable_perms}.values())
 
         magasinier_role = role_map["MAGASINIER"]
         magasinier_perms = [
             p for code, p in perm_map.items()
-            if p.module in (
-                "products", "categories", "product_types", "brands", "units",
-                "stock", "warehouses", "stock_movements", "stock_transfers",
-                "stock_reservations", "inventory", "purchases", "purchase_receipts",
-                "delivery_notes", "suppliers", "partners", "vehicles", "dashboard"
+            if (
+                p.module in (
+                    "products", "categories", "product_types", "brands", "units",
+                    "stock", "warehouses", "stock_movements", "stock_transfers",
+                    "stock_reservations", "inventory", "purchase_receipts",
+                    "delivery_notes", "suppliers", "partners", "vehicles", "dashboard",
+                    "equipments"
+                )
+                or code in ("purchases.view", "sales.view", "interventions.view")
+            )
+            and code not in (
+                "purchases.approve", "purchases.create", "purchases.delete", "purchases.update"
             )
         ]
-        magasinier_role.permissions = list({p.id: p for p in (magasinier_role.permissions + magasinier_perms)}.values())
+        magasinier_role.permissions = list({p.id: p for p in magasinier_perms}.values())
 
         tech_role = role_map["TECHNICIEN"]
-        tech_perms = [p for code, p in perm_map.items() if p.module in ("tickets", "customers", "contacts", "vehicles", "dashboard")]
-        tech_role.permissions = list({p.id: p for p in (tech_role.permissions + tech_perms)}.values())
+        tech_perms = [
+            p for code, p in perm_map.items()
+            if (
+                p.module in ("tickets", "customers", "contacts", "vehicles", "dashboard")
+                or code in ("interventions.view", "interventions.execute", "equipments.view")
+            )
+            and code not in (
+                "interventions.validate",
+                "interventions.close",
+                "interventions.plan",
+                "equipments.delete",
+            )
+        ]
+        tech_role.permissions = list({p.id: p for p in tech_perms}.values())
 
         db.commit()
 
@@ -260,6 +326,126 @@ def bootstrap_system(db: Session = None) -> None:
             if admin_role not in admin_user.roles:
                 admin_user.roles.append(admin_role)
                 db.commit()
+
+        # 5. Seed Default Planning Rules
+        default_rules = [
+            {
+                "rule_code": "COMMERCIAL_QUOTE_FOLLOWUP",
+                "category": PlanningCategory.COMMERCIAL,
+                "label": "Relance Devis en Attente",
+                "description": "Rappel automatique de relance pour les devis sans réponse",
+                "lead_days": 7,
+                "default_reminder_minutes": 60,
+                "default_priority": PlanningPriority.NORMAL,
+                "auto_complete_on_source_closure": True,
+            },
+            {
+                "rule_code": "COMMERCIAL_INVOICE_DUE",
+                "category": PlanningCategory.COMMERCIAL,
+                "label": "Échéance Facture Client",
+                "description": "Rappel de date limite de paiement des factures émises",
+                "lead_days": 3,
+                "default_reminder_minutes": 1440,
+                "default_priority": PlanningPriority.HIGH,
+                "auto_complete_on_source_closure": True,
+            },
+            {
+                "rule_code": "COMMERCIAL_INVOICE_OVERDUE",
+                "category": PlanningCategory.COMMERCIAL,
+                "label": "Facture Client en Retard",
+                "description": "Alerte de dépassement d'échéance de règlement client",
+                "lead_days": 0,
+                "default_reminder_minutes": 60,
+                "default_priority": PlanningPriority.URGENT,
+                "auto_complete_on_source_closure": True,
+            },
+            {
+                "rule_code": "PURCHASE_ORDER_EXPECTED",
+                "category": PlanningCategory.ACHAT,
+                "label": "Livraison Commande Fournisseur",
+                "description": "Suivi de la date d'arrivée prévue d'une commande d'achat",
+                "lead_days": 1,
+                "default_reminder_minutes": 120,
+                "default_priority": PlanningPriority.NORMAL,
+                "auto_complete_on_source_closure": True,
+            },
+            {
+                "rule_code": "PURCHASE_INVOICE_DUE",
+                "category": PlanningCategory.ACHAT,
+                "label": "Échéance Facture Fournisseur",
+                "description": "Rappel des factures fournisseurs à régler à l'échéance",
+                "lead_days": 2,
+                "default_reminder_minutes": 1440,
+                "default_priority": PlanningPriority.HIGH,
+                "auto_complete_on_source_closure": True,
+            },
+            {
+                "rule_code": "SAV_INTERVENTION_SCHEDULED",
+                "category": PlanningCategory.MAINTENANCE,
+                "label": "Intervention SAV & OT Planifié",
+                "description": "Interventions programmées avec affectation technicien et date",
+                "lead_days": 1,
+                "default_reminder_minutes": 120,
+                "default_priority": PlanningPriority.HIGH,
+                "auto_complete_on_source_closure": True,
+            },
+            {
+                "rule_code": "SAV_REPORT_VALIDATION",
+                "category": PlanningCategory.MAINTENANCE,
+                "label": "Rapport Technique à Valider",
+                "description": "Rapports d'intervention exécutés en attente de visa Responsable SAV",
+                "lead_days": 0,
+                "default_reminder_minutes": 60,
+                "default_priority": PlanningPriority.HIGH,
+                "auto_complete_on_source_closure": True,
+            },
+            {
+                "rule_code": "SAV_OVERDUE_CLOSURE",
+                "category": PlanningCategory.MAINTENANCE,
+                "label": "Intervention non clôturée après date",
+                "description": "Alerte pour les interventions dont la date prévue est dépassée",
+                "lead_days": 0,
+                "default_reminder_minutes": 60,
+                "default_priority": PlanningPriority.URGENT,
+                "auto_complete_on_source_closure": True,
+            },
+            {
+                "rule_code": "FLEET_MAINTENANCE_DUE",
+                "category": PlanningCategory.FLOTTE,
+                "label": "Entretien Véhicule & Contrôle Technique",
+                "description": "Opérations d'entretien flotte et échéances d'assurance/visite",
+                "lead_days": 7,
+                "default_reminder_minutes": 1440,
+                "default_priority": PlanningPriority.NORMAL,
+                "auto_complete_on_source_closure": True,
+            },
+            {
+                "rule_code": "STOCK_LOW_ALERT",
+                "category": PlanningCategory.STOCK,
+                "label": "Alerte Stock Minimum",
+                "description": "Alerte sur les articles de pesage atteignant le seuil de réapprovisionnement",
+                "lead_days": 0,
+                "default_reminder_minutes": 60,
+                "default_priority": PlanningPriority.HIGH,
+                "auto_complete_on_source_closure": True,
+            },
+        ]
+        for r_item in default_rules:
+            existing_rule = db.query(PlanningRule).filter(PlanningRule.rule_code == r_item["rule_code"]).first()
+            if not existing_rule:
+                new_rule = PlanningRule(
+                    rule_code=r_item["rule_code"],
+                    category=r_item["category"],
+                    label=r_item["label"],
+                    description=r_item["description"],
+                    lead_days=r_item["lead_days"],
+                    default_reminder_minutes=r_item["default_reminder_minutes"],
+                    default_priority=r_item["default_priority"],
+                    auto_complete_on_source_closure=r_item["auto_complete_on_source_closure"],
+                    is_enabled=True,
+                )
+                db.add(new_rule)
+        db.commit()
 
     except Exception as e:
         db.rollback()

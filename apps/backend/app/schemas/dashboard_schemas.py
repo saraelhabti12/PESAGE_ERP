@@ -129,9 +129,11 @@ class RecentActivityItem(BaseModel):
 
 
 class DashboardStatsResponse(BaseModel):
-    catalog: CatalogDashboardStats
-    partners: PartnersDashboardStats
-    purchases: PurchasesDashboardStats
+    # Sections are null when the authenticated account lacks the related permission
+    # (see app/api/v1/dashboard_router.py). Administrators always receive every section.
+    catalog: Optional[CatalogDashboardStats] = None
+    partners: Optional[PartnersDashboardStats] = None
+    purchases: Optional[PurchasesDashboardStats] = None
     sales: Optional[SalesDashboardStats] = None
     quotes: Optional[QuotesDashboardStats] = None
     invoices: Optional[InvoicesDashboardStats] = None

@@ -37,4 +37,8 @@ node_modules/
 
 # Backend uploads
 apps/backend/uploads/*
-!apps/backend/uploads/.gitkeep
+!apps/backend/uploads/.gitkeep
+# PESAGE Licensing R2: installation identity anchor (per server, never commit or copy)
+apps/backend/data/
+# Never commit private keys (only <kid>_public.pem belongs in app/licensing/trusted_keys)
+*_private.pem

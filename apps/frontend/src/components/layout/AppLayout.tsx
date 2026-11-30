@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { NotificationProvider } from '@/context/NotificationContext';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { useLicense } from '@/context/LicenseContext';
+import { LicenseBanner } from '@/components/licensing/LicenseBanner';
 
 export const AppLayout: React.FC = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -18,6 +20,12 @@ export const AppLayout: React.FC = () => {
   const toggleSidebarCollapse = () => {
     setIsSidebarCollapsed((prev) => !prev);
   };
+
+  // Licensing R2: an unlicensed installation only shows the activation page (the backend blocks the API anyway).
+  const { status: licenseStatus } = useLicense();
+  if (licenseStatus?.licensing_enabled && licenseStatus.mode === 'UNLICENSED') {
+    return <Navigate to="/activation" replace />;
+  }
 
   return (
     <ThemeProvider>
@@ -47,6 +55,9 @@ export const AppLayout: React.FC = () => {
               isSidebarCollapsed={isSidebarCollapsed}
               onToggleSidebarCollapse={toggleSidebarCollapse}
             />
+
+            {/* Licensing banners (read-only, offline lease, trial) */}
+            <LicenseBanner />
 
             {/* Main Business Scrollable Viewport (Single Vertical Scroll Container) */}
             <main className="flex-1 p-4 md:p-8 overflow-y-auto bg-app-bg space-y-6">

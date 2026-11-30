@@ -106,13 +106,13 @@ export const DeliveryNotesPage: React.FC = () => {
       const blUrl = params.toString() ? `/api/v1/delivery-notes?${params.toString()}` : '/api/v1/delivery-notes';
 
       const [blRes, salesRes, customersList] = await Promise.all([
-        api.get<DeliveryNote[]>(blUrl),
-        api.get<Sale[]>('/api/v1/sales'),
-        customerService.getCustomers({ isActive: true }),
+        api.get<DeliveryNote[]>(blUrl).catch(() => ({ data: [] as DeliveryNote[] })),
+        api.get<Sale[]>('/api/v1/sales').catch(() => ({ data: [] as Sale[] })),
+        customerService.getCustomers({ size: 500 }).catch(() => []),
       ]);
-      setDeliveryNotes(blRes.data);
-      setSales(salesRes.data);
-      setCustomers(customersList);
+      setDeliveryNotes(Array.isArray(blRes.data) ? blRes.data : ((blRes.data as any)?.items || []));
+      setSales(Array.isArray(salesRes.data) ? salesRes.data : ((salesRes.data as any)?.items || []));
+      setCustomers(customersList || []);
     } catch (err) {
       showError(getApiErrorMessage(err, 'Erreur lors du chargement des bons de livraison.'));
     } finally {

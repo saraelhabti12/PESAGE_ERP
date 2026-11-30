@@ -120,16 +120,16 @@ export const SupplierInvoicesPage: React.FC = () => {
       if (periodFilter.dateTo) params.append('date_to', periodFilter.dateTo);
 
       const [invRes, poRes, candidatesRes, suppliersList] = await Promise.all([
-        api.get<Invoice[]>(`/api/v1/invoices?${params.toString()}`),
-        api.get<PurchaseOrder[]>('/api/v1/purchases'),
+        api.get<Invoice[]>(`/api/v1/invoices?${params.toString()}`).catch(() => ({ data: [] as Invoice[] })),
+        api.get<PurchaseOrder[]>('/api/v1/purchases').catch(() => ({ data: [] as PurchaseOrder[] })),
         api.get<PurchaseOrder[]>('/api/v1/invoices/candidates/purchases').catch(() => ({ data: [] as PurchaseOrder[] })),
-        customerService.getSuppliers({ isActive: true }),
+        customerService.getSuppliers({ size: 500 }).catch(() => []),
       ]);
 
-      setInvoices(invRes.data);
-      setPurchaseOrders(poRes.data);
-      setCandidatePurchaseOrders(candidatesRes.data);
-      setSuppliers(suppliersList);
+      setInvoices(Array.isArray(invRes.data) ? invRes.data : ((invRes.data as any)?.items || []));
+      setPurchaseOrders(Array.isArray(poRes.data) ? poRes.data : ((poRes.data as any)?.items || []));
+      setCandidatePurchaseOrders(Array.isArray(candidatesRes.data) ? candidatesRes.data : ((candidatesRes.data as any)?.items || []));
+      setSuppliers(suppliersList || []);
     } catch (err) {
       showError(getApiErrorMessage(err, 'Erreur lors du chargement des factures d’achat.'));
     } finally {

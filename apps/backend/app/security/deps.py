@@ -133,3 +133,20 @@ def require_any_permission(*permission_codes: str) -> Callable:
 
     return permission_checker
 
+
+
+# ---------------------------------------------------------------------------
+# Non-raising helpers (same rules as require_permission / require_any_permission)
+# Used to scope responses (dashboard sections, planning events) per account.
+# ---------------------------------------------------------------------------
+def is_admin_user(user: User) -> bool:
+    """True when the user holds the ADMIN role (bypasses permission checks)."""
+    return any(role.name == "ADMIN" for role in user.roles)
+
+
+def user_has_any_permission(user: User, *permission_codes: str) -> bool:
+    """Non-raising equivalent of `require_any_permission` (ADMIN always True)."""
+    if is_admin_user(user):
+        return True
+    codes: Set[str] = {perm.code for role in user.roles for perm in role.permissions}
+    return any(code in codes for code in permission_codes)

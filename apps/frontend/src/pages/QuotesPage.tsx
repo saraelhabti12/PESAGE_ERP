@@ -127,15 +127,15 @@ export const QuotesPage: React.FC = () => {
       const quotesUrl = params.toString() ? `/api/v1/quotes?${params.toString()}` : '/api/v1/quotes';
 
       const [quotesRes, customersList, productsRes, warehousesRes] = await Promise.all([
-        api.get<Quote[]>(quotesUrl),
-        customerService.getCustomers({ isActive: true }),
-        api.get<Product[]>('/api/v1/products'),
-        api.get<Warehouse[]>('/api/v1/warehouses'),
+        api.get<Quote[]>(quotesUrl).catch(() => ({ data: [] as Quote[] })),
+        customerService.getCustomers({ size: 500 }).catch(() => []),
+        api.get<Product[]>('/api/v1/products?size=500').catch(() => ({ data: [] as Product[] })),
+        api.get<Warehouse[]>('/api/v1/warehouses').catch(() => ({ data: [] as Warehouse[] })),
       ]);
-      setQuotes(quotesRes.data);
-      setCustomers(customersList);
-      setProducts(productsRes.data);
-      setWarehouses(warehousesRes.data);
+      setQuotes(Array.isArray(quotesRes.data) ? quotesRes.data : ((quotesRes.data as any)?.items || []));
+      setCustomers(customersList || []);
+      setProducts(Array.isArray(productsRes.data) ? productsRes.data : ((productsRes.data as any)?.items || []));
+      setWarehouses(Array.isArray(warehousesRes.data) ? warehousesRes.data : ((warehousesRes.data as any)?.items || []));
     } catch (err) {
       showError(getApiErrorMessage(err, 'Erreur lors du chargement des devis.'));
     } finally {
